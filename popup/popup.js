@@ -1,0 +1,109 @@
+const DEFAULTS = {
+  theme: 'sumi',
+  mode: 'auto',
+  density: 'cozy',
+  zen: false,
+  fontPreset: 'system',
+  customFont: '',
+  fontSize: 14.5,
+  lineHeight: 1.65,
+  measure: 780,
+};
+
+let currentState = { ...DEFAULTS };
+
+const zenToggleEl = document.getElementById('zenToggle');
+const fontPresetEl = document.getElementById('fontPreset');
+const customFontWrapEl = document.getElementById('customFontWrap');
+const customFontEl = document.getElementById('customFont');
+const fontSizeEl = document.getElementById('fontSize');
+const lineHeightEl = document.getElementById('lineHeight');
+const measureEl = document.getElementById('measure');
+const fontSizeOutEl = document.getElementById('fontSizeOut');
+const lineHeightOutEl = document.getElementById('lineHeightOut');
+const measureOutEl = document.getElementById('measureOut');
+const resetBtn = document.getElementById('resetBtn');
+
+function syncPreviewAndUI(cfg) {
+  const s = { ...DEFAULTS, ...cfg };
+  currentState = s;
+  document.documentElement.dataset.cwTheme = s.theme;
+  document.documentElement.dataset.cwMode = s.mode;
+
+  for (const r of document.querySelectorAll('input[name="mode"]')) {
+    r.checked = r.value === s.mode;
+  }
+  for (const r of document.querySelectorAll('input[name="density"]')) {
+    r.checked = r.value === s.density;
+  }
+  zenToggleEl.checked = Boolean(s.zen);
+  for (const r of document.querySelectorAll('input[name="theme"]')) {
+    r.checked = r.value === s.theme;
+  }
+
+  fontPresetEl.value = s.fontPreset;
+  customFontEl.value = s.customFont;
+  customFontWrapEl.hidden = s.fontPreset !== 'custom';
+
+  fontSizeEl.value = String(s.fontSize);
+  lineHeightEl.value = String(s.lineHeight);
+  measureEl.value = String(s.measure);
+
+  fontSizeOutEl.textContent = `${Number(s.fontSize).toFixed(1).replace(/\.0$/, '')}px`;
+  lineHeightOutEl.textContent = Number(s.lineHeight).toFixed(2);
+  measureOutEl.textContent = Number(s.measure) >= 980 ? 'Full' : `${s.measure}px`;
+}
+
+function savePatch(patch) {
+  const next = { ...currentState, ...patch };
+  syncPreviewAndUI(next);
+  chrome.storage.sync.set(next);
+}
+
+for (const radio of document.querySelectorAll('input[name="mode"]')) {
+  radio.addEventListener('change', () => {
+    if (radio.checked) savePatch({ mode: radio.value });
+  });
+}
+
+for (const radio of document.querySelectorAll('input[name="density"]')) {
+  radio.addEventListener('change', () => {
+    if (radio.checked) savePatch({ density: radio.value });
+  });
+}
+
+zenToggleEl.addEventListener('change', () => {
+  savePatch({ zen: zenToggleEl.checked });
+});
+
+for (const radio of document.querySelectorAll('input[name="theme"]')) {
+  radio.addEventListener('change', () => {
+    if (radio.checked) savePatch({ theme: radio.value });
+  });
+}
+
+fontPresetEl.addEventListener('change', () => {
+  savePatch({ fontPreset: fontPresetEl.value });
+});
+
+customFontEl.addEventListener('input', () => {
+  savePatch({ customFont: customFontEl.value });
+});
+
+fontSizeEl.addEventListener('input', () => {
+  savePatch({ fontSize: Number(fontSizeEl.value) });
+});
+
+lineHeightEl.addEventListener('input', () => {
+  savePatch({ lineHeight: Number(lineHeightEl.value) });
+});
+
+measureEl.addEventListener('input', () => {
+  savePatch({ measure: Number(measureEl.value) });
+});
+
+resetBtn.addEventListener('click', () => {
+  savePatch(DEFAULTS);
+});
+
+chrome.storage.sync.get(DEFAULTS).then(syncPreviewAndUI);

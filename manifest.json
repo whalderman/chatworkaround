@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Chatwork Modernizer",
+  "version": "2.0.0",
+  "description": "Japanese minimalist UI, curated themes, and readable typography studio for Chatwork.",
+  "minimum_chrome_version": "159",
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "Chatwork Modernizer — Theme & Fonts",
+    "default_popup": "popup/popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.chatwork.com/*", "https://kc.chatwork.com/*"],
+      "js": ["content/settings.js", "content/ux.js"],
+      "css": ["styles/modern.css"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["fonts/*.woff2"],
+      "matches": ["https://www.chatwork.com/*", "https://kc.chatwork.com/*"]
+    }
+  ]
+}

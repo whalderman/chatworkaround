@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-cw-theme="sumi" data-cw-mode="auto">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chatwork Modernizer</title>
+    <link rel="stylesheet" href="../styles/fonts.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="studio">
+      <header class="studio__head">
+        <div>
+          <p class="studio__eyebrow">CHATWORK UI</p>
+          <h1 class="studio__title">Minimalist Studio</h1>
+        </div>
+        <button type="button" id="resetBtn" class="studio__reset">Reset</button>
+      </header>
+
+      <section class="studio__section" aria-labelledby="mode-label">
+        <div class="studio__row">
+          <span id="mode-label" class="studio__label">Appearance</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="mode-label">
+            <label class="segmented__opt">
+              <input type="radio" name="mode" value="auto" />
+              <span>Auto</span>
+            </label>
+            <label class="segmented__opt">
+              <input type="radio" name="mode" value="light" />
+              <span>Light</span>
+            </label>
+            <label class="segmented__opt">
+              <input type="radio" name="mode" value="dark" />
+              <span>Dark</span>
+            </label>
+          </div>
+        </div>
+        <div class="studio__row">
+          <span id="density-label" class="studio__label">Density</span>
+          <div class="segmented segmented--two" role="radiogroup" aria-labelledby="density-label">
+            <label class="segmented__opt">
+              <input type="radio" name="density" value="cozy" />
+              <span>Cozy (Ma)</span>
+            </label>
+            <label class="segmented__opt">
+              <input type="radio" name="density" value="compact" />
+              <span>Compact</span>
+            </label>
+          </div>
+        </div>
+        <div class="studio__row">
+          <label for="zenToggle" class="studio__label">Focus / Zen (Ctrl+\)</label>
+          <input id="zenToggle" type="checkbox" class="studio__switch" />
+        </div>
+      </section>
+
+      <section class="studio__section" aria-labelledby="theme-label">
+        <h2 id="theme-label" class="studio__label">Theme Palette</h2>
+        <div class="theme-grid" role="radiogroup" aria-labelledby="theme-label">
+          <label class="theme-card">
+            <input type="radio" name="theme" value="sumi" />
+            <span class="theme-card__dots">
+              <i style="--swatch: #16181d"></i>
+              <i style="--swatch: #f6f3ed"></i>
+              <i style="--swatch: #e04f33"></i>
+            </span>
+            <span class="theme-card__name">Sumi &amp; Washi</span>
+            <span class="theme-card__desc">Ink + Vermilion</span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="theme" value="aizome" />
+            <span class="theme-card__dots">
+              <i style="--swatch: #101726"></i>
+              <i style="--swatch: #f4f7fb"></i>
+              <i style="--swatch: #3b6fd8"></i>
+            </span>
+            <span class="theme-card__name">Aizome Indigo</span>
+            <span class="theme-card__desc">Indigo + Porcelain</span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="theme" value="hinoki" />
+            <span class="theme-card__dots">
+              <i style="--swatch: #141a16"></i>
+              <i style="--swatch: #f4f2ec"></i>
+              <i style="--swatch: #488b68"></i>
+            </span>
+            <span class="theme-card__name">Hinoki &amp; Moss</span>
+            <span class="theme-card__desc">Cedar + Matcha</span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="theme" value="monochrome" />
+            <span class="theme-card__dots">
+              <i style="--swatch: #121212"></i>
+              <i style="--swatch: #f7f7f7"></i>
+              <i style="--swatch: #6e6e6e"></i>
+            </span>
+            <span class="theme-card__name">Monochrome Ink</span>
+            <span class="theme-card__desc">Pure Ink &amp; Paper</span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="theme" value="kitsune" />
+            <span class="theme-card__dots">
+              <i style="--swatch: #19140e"></i>
+              <i style="--swatch: #f9f3e7"></i>
+              <i style="--swatch: #d9822b"></i>
+            </span>
+            <span class="theme-card__name">Kitsune Amber</span>
+            <span class="theme-card__desc">Warm Night Lamp</span>
+          </label>
+          <label class="theme-card">
+            <input type="radio" name="theme" value="asagi" />
+            <span class="theme-card__dots">
+              <i style="--swatch: #11191d"></i>
+              <i style="--swatch: #f3f7f8"></i>
+              <i style="--swatch: #3e8e9e"></i>
+            </span>
+            <span class="theme-card__name">Asagi Celadon</span>
+            <span class="theme-card__desc">Mineral Slate Mist</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="studio__section" aria-labelledby="font-label">
+        <div class="studio__row">
+          <label id="font-label" for="fontPreset" class="studio__label">Reading Font</label>
+        </div>
+        <select id="fontPreset" class="studio__select">
+          <option value="system">System Crisp (Hiragino / BIZ UD / Yu Gothic)</option>
+          <option value="biz">BIZ UDPGothic (High-Legibility UD)</option>
+          <option value="zen">Zen Kaku Gothic New (Minimalist Editorial)</option>
+          <option value="ibm">IBM Plex Sans JP (Bilingual Tech)</option>
+          <option value="line">LINE Seed JP (Clean Digital Chat)</option>
+          <option value="mincho">Mincho Editorial (Hiragino / Yu Mincho)</option>
+          <option value="custom">Custom Installed Font…</option>
+        </select>
+
+        <div id="customFontWrap" class="studio__custom-font" hidden>
+          <label for="customFont" class="studio__sublabel">System font family name</label>
+          <input
+            id="customFont"
+            type="text"
+            class="studio__input"
+            placeholder="e.g. Meiryo, Noto Serif JP, Yu Mincho"
+            autocomplete="off"
+          />
+        </div>
+      </section>
+
+      <section class="studio__section" aria-labelledby="ergo-label">
+        <h2 id="ergo-label" class="studio__label">Reading Ergonomics</h2>
+
+        <div class="slider-row">
+          <div class="slider-row__head">
+            <label for="fontSize">Font Size</label>
+            <output id="fontSizeOut" for="fontSize">14.5px</output>
+          </div>
+          <input id="fontSize" type="range" min="13" max="17" step="0.5" value="14.5" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-row__head">
+            <label for="lineHeight">Line Height</label>
+            <output id="lineHeightOut" for="lineHeight">1.65</output>
+          </div>
+          <input id="lineHeight" type="range" min="1.45" max="1.9" step="0.05" value="1.65" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-row__head">
+            <label for="measure">Message Width</label>
+            <output id="measureOut" for="measure">780px</output>
+          </div>
+          <input id="measure" type="range" min="640" max="980" step="20" value="780" />
+        </div>
+      </section>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
