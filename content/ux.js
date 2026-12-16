@@ -27,25 +27,25 @@
     copyBtn = document.createElement('button');
     copyBtn.id = 'cw-code-copy-btn';
     copyBtn.type = 'button';
-    copyBtn.textContent = 'Copy';
-    copyBtn.setAttribute('aria-label', 'Copy code block');
+    copyBtn.textContent = 'コピー';
+    copyBtn.setAttribute('aria-label', 'コードブロックをコピー');
     copyBtn.hidden = true;
 
     copyBtn.addEventListener('click', async () => {
       if (!activeCode) return;
       try {
         await navigator.clipboard.writeText(activeCode.innerText);
-        copyBtn.textContent = 'Copied ✓';
+        copyBtn.textContent = 'コピー済み ✓';
         copyBtn.dataset.copied = 'true';
-        announce('Code copied to clipboard');
+        announce('コードをクリップボードにコピーしました');
         clearTimeout(copiedTimer);
         copiedTimer = setTimeout(() => {
           if (!copyBtn) return;
-          copyBtn.textContent = 'Copy';
+          copyBtn.textContent = 'コピー';
           delete copyBtn.dataset.copied;
         }, 1400);
       } catch {
-        copyBtn.textContent = 'Copy';
+        copyBtn.textContent = 'コピー';
       }
     });
 
@@ -122,15 +122,15 @@
     jumpBtn = document.createElement('button');
     jumpBtn.id = 'cw-jump-latest';
     jumpBtn.type = 'button';
-    jumpBtn.textContent = '↓ Latest';
-    jumpBtn.setAttribute('aria-label', 'Jump to latest messages');
+    jumpBtn.textContent = '↓ 最新へ';
+    jumpBtn.setAttribute('aria-label', '最新のメッセージへ移動');
     jumpBtn.hidden = true;
 
     jumpBtn.addEventListener('click', () => {
       const scroller = getTimelineScroller();
       if (!scroller) return;
       scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
-      announce('Scrolled to latest messages');
+      announce('最新のメッセージへ移動しました');
     });
 
     document.body.appendChild(jumpBtn);
@@ -182,7 +182,88 @@
     { capture: true, passive: true }
   );
 
-  window.addEventListener('resize', scheduleJumpCheck, { passive: true });
+  window.addEventListener(
+    'resize',
+    () => {
+      scheduleJumpCheck();
+      scheduleQuickJumpCheck();
+    },
+    { passive: true }
+  );
+
+  // 2b. Discoverable Quick Switcher Trigger anchored below #_roomListContainer (Zero React DOM mutation)
+  let quickJumpBtn = null;
+  let quickJumpRaf = 0;
+
+  function ensureQuickJumpBtn() {
+    if (quickJumpBtn || !document.body) return quickJumpBtn;
+    const btn = document.createElement('button');
+    btn.id = 'cw-quick-jump-trigger';
+    btn.type = 'button';
+    const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || '');
+    const shortcutLabel = isMac ? '⌘K' : 'Ctrl K';
+    btn.setAttribute('aria-label', `${shortcutLabel} でチャットルームを素早く検索・切替`);
+    btn.title = `チャット名で即座に移動 (${shortcutLabel})`;
+
+    const label = document.createElement('span');
+    label.className = 'cw-quick-jump__label';
+    label.textContent = 'チャットを素早く切替';
+
+    const kbd = document.createElement('kbd');
+    kbd.className = 'cw-quick-jump__kbd';
+    kbd.textContent = shortcutLabel;
+
+    btn.append(label, kbd);
+    btn.addEventListener('click', togglePalette);
+    document.body.appendChild(btn);
+    quickJumpBtn = btn;
+    return btn;
+  }
+
+  function updateQuickJumpTrigger() {
+    quickJumpRaf = 0;
+    const container = document.getElementById('_roomListContainer');
+    const zen = document.documentElement?.dataset?.cwZen === 'true';
+    const rect = container?.getBoundingClientRect();
+    const shouldShow = Boolean(container && !zen && rect && rect.width >= 180 && rect.height > 0);
+    if (!shouldShow) {
+      if (quickJumpBtn) quickJumpBtn.hidden = true;
+      return;
+    }
+    const btn = ensureQuickJumpBtn();
+    if (btn) btn.hidden = false;
+  }
+
+  function scheduleQuickJumpCheck() {
+    if (!quickJumpRaf) quickJumpRaf = requestAnimationFrame(updateQuickJumpTrigger);
+  }
+
+  const mountQuickJumpObserver = () => {
+    updateQuickJumpTrigger();
+    if (document.documentElement) {
+      new MutationObserver(() => {
+        updateQuickJumpTrigger();
+        scheduleJumpCheck();
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-cw-zen'] });
+    }
+    const root = document.getElementById('root') || document.body;
+    if (root) {
+      const obs = new MutationObserver(() => {
+        if (document.getElementById('_roomListContainer')) {
+          if (!quickJumpBtn) updateQuickJumpTrigger();
+          else scheduleQuickJumpCheck();
+          scheduleJumpCheck();
+        }
+      });
+      obs.observe(root, { childList: true, subtree: true });
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountQuickJumpObserver, { once: true });
+  } else {
+    mountQuickJumpObserver();
+  }
 
   // 3. Native <dialog> Top-Layer Quick Room Switcher (Cmd/Ctrl + K)
   let palette = null;
@@ -192,7 +273,7 @@
   let selectedIdx = 0;
 
   function collectRooms() {
-    const items = [...document.querySelectorAll('#RoomList li[role="tab"]')];
+    const items = [...document.querySelectorAll('#_roomListArea li[role="tab"]')];
     return items.map((el) => {
       const titleEl = el.querySelector('p');
       const imgEl = el.querySelector('img[data-testid="room-list_room-icon"]');
@@ -218,7 +299,7 @@
     if (!filtered.length) {
       const empty = document.createElement('li');
       empty.className = 'cw-palette__empty';
-      empty.textContent = 'No matching chat rooms';
+      empty.textContent = '該当するチャットがありません';
       listEl.appendChild(empty);
       selectedIdx = -1;
       return;
@@ -252,14 +333,14 @@
       } else if (item.selected) {
         const cur = document.createElement('span');
         cur.className = 'cw-palette__current';
-        cur.textContent = 'Current';
+        cur.textContent = '表示中';
         li.appendChild(cur);
       }
 
       li.addEventListener('click', () => {
         item.el.click();
         palette.close();
-        announce(`Switched to ${item.name}`);
+        announce(`${item.name} に切り替えました`);
         scheduleJumpCheck();
       });
 
@@ -282,7 +363,7 @@
     if (palette) return palette;
     palette = document.createElement('dialog');
     palette.id = 'cw-room-palette';
-    palette.setAttribute('aria-label', 'Quick switch chat room');
+    palette.setAttribute('aria-label', 'チャットルームを切り替え');
 
     const head = document.createElement('div');
     head.className = 'cw-palette__head';
@@ -290,8 +371,8 @@
     searchInput = document.createElement('input');
     searchInput.type = 'search';
     searchInput.className = 'cw-palette__input';
-    searchInput.placeholder = 'Jump to chat room…';
-    searchInput.setAttribute('aria-label', 'Filter chat rooms');
+    searchInput.placeholder = 'チャット名で検索…';
+    searchInput.setAttribute('aria-label', 'チャットルームを絞り込み');
 
     const kbd = document.createElement('kbd');
     kbd.className = 'cw-palette__kbd';
@@ -349,7 +430,7 @@
   async function toggleZenMode() {
     const next = document.documentElement.dataset.cwZen !== 'true';
     await chrome.storage.sync.set({ zen: next });
-    announce(next ? 'Zen focus mode enabled' : 'Zen focus mode disabled');
+    announce(next ? '集中モードをオンにしました' : '集中モードをオフにしました');
     scheduleJumpCheck();
   }
 

@@ -7,8 +7,16 @@ const DEFAULTS = {
   customFont: '',
   fontSize: 14.5,
   lineHeight: 1.65,
-  measure: 780,
+  measure: 48,
 };
+
+function normalizeMeasure(raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return DEFAULTS.measure;
+  if (n >= 980) return 66;
+  const ic = n > 100 ? Math.round(n / 15 / 2) * 2 : Math.round(n);
+  return Math.min(66, Math.max(36, ic));
+}
 
 let currentState = { ...DEFAULTS };
 
@@ -45,13 +53,14 @@ function syncPreviewAndUI(cfg) {
   customFontEl.value = s.customFont;
   customFontWrapEl.hidden = s.fontPreset !== 'custom';
 
+  const m = normalizeMeasure(s.measure);
   fontSizeEl.value = String(s.fontSize);
   lineHeightEl.value = String(s.lineHeight);
-  measureEl.value = String(s.measure);
+  measureEl.value = String(m);
 
   fontSizeOutEl.textContent = `${Number(s.fontSize).toFixed(1).replace(/\.0$/, '')}px`;
   lineHeightOutEl.textContent = Number(s.lineHeight).toFixed(2);
-  measureOutEl.textContent = Number(s.measure) >= 980 ? 'Full' : `${s.measure}px`;
+  measureOutEl.textContent = m >= 66 ? '全幅' : `${m}ic`;
 }
 
 function savePatch(patch) {

@@ -8,7 +8,7 @@
     customFont: '',
     fontSize: 14.5,
     lineHeight: 1.65,
-    measure: 780,
+    measure: 48,
   };
 
   const FONT_STACKS = {
@@ -17,7 +17,7 @@
     zen: '"CW Inter Variable", "CW Zen Kaku", "Zen Kaku Gothic New", system-ui, sans-serif',
     ibm: '"CW IBM Plex JP", "IBM Plex Sans JP", system-ui, sans-serif',
     line: '"CW LINE Seed JP", "LINE Seed JP", system-ui, sans-serif',
-    mincho: '"CW Inter Variable", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", Georgia, serif',
+    mincho: '"Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Source Han Serif", "Liberation Serif", Georgia, serif',
   };
 
   const LATIN_RANGE =
@@ -85,29 +85,54 @@
     }
   }
 
+  const normalizeMeasure = (raw) => {
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0) return DEFAULTS.measure;
+    if (n >= 980) return 66;
+    const ic = n > 100 ? Math.round(n / 15 / 2) * 2 : Math.round(n);
+    return Math.min(66, Math.max(36, ic));
+  };
+
   const sanitizeFontInput = (raw) =>
     String(raw || '').replace(/[{};<>\\]/g, '').trim();
+
+  let hasApplied = false;
+  let lastVisualKey = '';
 
   const applySettings = (cfg) => {
     const settings = { ...DEFAULTS, ...cfg };
     const root = document.documentElement;
-    root.dataset.cwTheme = settings.theme;
-    root.dataset.cwMode = settings.mode;
-    root.dataset.cwDensity = settings.density;
-    root.dataset.cwZen = String(Boolean(settings.zen));
-    root.dataset.cwFont = settings.fontPreset;
+    const visualKey = `${settings.theme}|${settings.mode}`;
 
-    const custom = sanitizeFontInput(settings.customFont);
-    const fontStack =
-      settings.fontPreset === 'custom' && custom
-        ? `"${custom.replace(/"/g, '')}", ${FONT_STACKS.system}`
-        : FONT_STACKS[settings.fontPreset] || FONT_STACKS.system;
+    const write = () => {
+      root.dataset.cwTheme = settings.theme;
+      root.dataset.cwMode = settings.mode;
+      root.dataset.cwDensity = settings.density;
+      root.dataset.cwZen = String(Boolean(settings.zen));
+      root.dataset.cwFont = settings.fontPreset;
 
-    root.style.setProperty('--cw-font-sans', fontStack);
-    root.style.setProperty('--cw-reading-size', `${Number(settings.fontSize) || DEFAULTS.fontSize}px`);
-    root.style.setProperty('--cw-reading-leading', `${Number(settings.lineHeight) || DEFAULTS.lineHeight}`);
-    const m = Number(settings.measure);
-    root.style.setProperty('--cw-reading-measure', m >= 980 ? '100%' : `${m || DEFAULTS.measure}px`);
+      const custom = sanitizeFontInput(settings.customFont);
+      const fontStack =
+        settings.fontPreset === 'custom' && custom
+          ? `"${custom.replace(/"/g, '')}", ${FONT_STACKS.system}`
+          : FONT_STACKS[settings.fontPreset] || FONT_STACKS.system;
+
+      root.style.setProperty('--cw-font-sans', fontStack);
+      root.style.setProperty('--cw-reading-size', `${Number(settings.fontSize) || DEFAULTS.fontSize}px`);
+      root.style.setProperty('--cw-reading-leading', `${Number(settings.lineHeight) || DEFAULTS.lineHeight}`);
+      const m = normalizeMeasure(settings.measure);
+      root.style.setProperty('--cw-reading-measure', m >= 66 ? '100%' : `${m}ic`);
+    };
+
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (hasApplied && visualKey !== lastVisualKey && document.startViewTransition && !reduceMotion && document.body) {
+      document.startViewTransition(write);
+    } else {
+      write();
+    }
+
+    hasApplied = true;
+    lastVisualKey = visualKey;
 
     loadFaceGroup('base');
     if (PRESET_FACES[settings.fontPreset]) {
