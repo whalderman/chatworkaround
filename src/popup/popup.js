@@ -2,7 +2,13 @@ const DEFAULTS = {
   theme: 'sumi',
   mode: 'auto',
   density: 'cozy',
+  layoutWidth: 'default',
+  layoutOrder: 'standard',
+  sideWidth: null,
+  railWidth: null,
   zen: false,
+  hideChatworkLive: false,
+  calmEmoticons: false,
   fontPreset: 'system',
   customFont: '',
   fontSize: 14.5,
@@ -21,6 +27,8 @@ function normalizeMeasure(raw) {
 let currentState = { ...DEFAULTS };
 
 const zenToggleEl = document.getElementById('zenToggle');
+const hideLiveToggleEl = document.getElementById('hideLiveToggle');
+const calmEmoticonsToggleEl = document.getElementById('calmEmoticonsToggle');
 const fontPresetEl = document.getElementById('fontPreset');
 const customFontWrapEl = document.getElementById('customFontWrap');
 const customFontEl = document.getElementById('customFont');
@@ -44,7 +52,15 @@ function syncPreviewAndUI(cfg) {
   for (const r of document.querySelectorAll('input[name="density"]')) {
     r.checked = r.value === s.density;
   }
+  for (const r of document.querySelectorAll('input[name="layoutWidth"]')) {
+    r.checked = r.value === s.layoutWidth;
+  }
+  for (const r of document.querySelectorAll('input[name="layoutOrder"]')) {
+    r.checked = r.value === s.layoutOrder;
+  }
   zenToggleEl.checked = Boolean(s.zen);
+  hideLiveToggleEl.checked = Boolean(s.hideChatworkLive);
+  calmEmoticonsToggleEl.checked = Boolean(s.calmEmoticons);
   for (const r of document.querySelectorAll('input[name="theme"]')) {
     r.checked = r.value === s.theme;
   }
@@ -81,8 +97,28 @@ for (const radio of document.querySelectorAll('input[name="density"]')) {
   });
 }
 
+for (const radio of document.querySelectorAll('input[name="layoutWidth"]')) {
+  radio.addEventListener('change', () => {
+    if (radio.checked) savePatch({ layoutWidth: radio.value, sideWidth: null, railWidth: null });
+  });
+}
+
+for (const radio of document.querySelectorAll('input[name="layoutOrder"]')) {
+  radio.addEventListener('change', () => {
+    if (radio.checked) savePatch({ layoutOrder: radio.value });
+  });
+}
+
 zenToggleEl.addEventListener('change', () => {
   savePatch({ zen: zenToggleEl.checked });
+});
+
+hideLiveToggleEl.addEventListener('change', () => {
+  savePatch({ hideChatworkLive: hideLiveToggleEl.checked });
+});
+
+calmEmoticonsToggleEl.addEventListener('change', () => {
+  savePatch({ calmEmoticons: calmEmoticonsToggleEl.checked });
 });
 
 for (const radio of document.querySelectorAll('input[name="theme"]')) {

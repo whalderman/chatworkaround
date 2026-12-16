@@ -137,26 +137,45 @@
 
   function observeDynamicText(getActiveSpecs) {
     let timer = 0;
-    const sync = () => {
+    let pendingChunks = [];
+
+    const sync = (forceFull = false) => {
       timer = 0;
       const specs = getActiveSpecs();
-      if (!specs.length) return;
-      const text = document.body?.innerText || '';
+      if (!specs.length) {
+        pendingChunks = [];
+        return;
+      }
+      const text = forceFull ? (document.body?.textContent || '') : pendingChunks.join('');
+      pendingChunks = [];
+      if (!text && !forceFull) return;
       for (const spec of specs) {
         loadGoogleFont(spec, text).catch(() => {});
       }
     };
 
-    const schedule = () => {
+    const schedule = (forceFull = false) => {
+      if (!getActiveSpecs().length) return;
       if (timer) clearTimeout(timer);
-      timer = setTimeout(sync, 250);
+      timer = setTimeout(() => sync(forceFull), 250);
     };
 
     const attach = () => {
       const target = document.body || document.documentElement;
       if (!target) return;
-      new MutationObserver(schedule).observe(target, { childList: true, subtree: true });
-      schedule();
+      new MutationObserver((mutations) => {
+        if (!getActiveSpecs().length) return;
+        for (const m of mutations) {
+          for (const node of m.addedNodes) {
+            if (node.nodeType === 1 || node.nodeType === 3) {
+              const txt = node.textContent;
+              if (txt) pendingChunks.push(txt);
+            }
+          }
+        }
+        if (pendingChunks.length) schedule(false);
+      }).observe(target, { childList: true, subtree: true });
+      if (getActiveSpecs().length) schedule(true);
     };
 
     if (document.body) {
@@ -164,7 +183,7 @@
     } else {
       document.addEventListener('DOMContentLoaded', attach, { once: true });
     }
-    return schedule;
+    return () => schedule(true);
   }
 
   globalThis.__cwFontLoader = {

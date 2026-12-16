@@ -30,7 +30,7 @@
     });
   }
 
-  // 1. Floating Code Copy Pill (Zero React DOM mutation)
+  // 1. Floating Code Copy Pill (CSS Anchor Positioned to active [code] block)
   let copyBtn = null;
   let activeCode = null;
   let hideTimer = null;
@@ -64,32 +64,29 @@
     });
 
     copyBtn.addEventListener('pointerenter', () => clearTimeout(hideTimer));
-    copyBtn.addEventListener('pointerleave', scheduleHide);
+    copyBtn.addEventListener('pointerleave', scheduleHideCopyBtn);
     getOverlayHost().appendChild(copyBtn);
     return copyBtn;
   }
 
-  function positionCopyBtn(codeEl) {
-    const btn = ensureCopyBtn();
-    if (!btn) return;
-    const r = codeEl.getBoundingClientRect();
-    const tl = document.getElementById('_timeLine');
-    const tr = tl ? tl.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
-    if (r.width < 40 || r.height < 20 || r.bottom < tr.top + 12 || r.top > tr.bottom - 12) {
-      btn.hidden = true;
-      return;
+  function setActiveCode(codeEl) {
+    if (activeCode && activeCode !== codeEl) {
+      delete activeCode.dataset.cwCopyTarget;
     }
-    btn.hidden = false;
-    const bw = btn.offsetWidth || 54;
-    btn.style.top = `${Math.max(Math.round(tr.top + 8), Math.round(r.top + 8))}px`;
-    btn.style.left = `${Math.round(r.right - bw - 8)}px`;
+    activeCode = codeEl || null;
+    if (activeCode) {
+      activeCode.dataset.cwCopyTarget = 'true';
+      const btn = ensureCopyBtn();
+      if (btn) btn.hidden = false;
+    } else if (copyBtn) {
+      copyBtn.hidden = true;
+    }
   }
 
-  function scheduleHide() {
+  function scheduleHideCopyBtn() {
     clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
-      if (copyBtn) copyBtn.hidden = true;
-      activeCode = null;
+      setActiveCode(null);
     }, 120);
   }
 
@@ -98,15 +95,12 @@
     if (code) {
       clearTimeout(hideTimer);
       if (activeCode !== code || copyBtn?.hidden) {
-        activeCode = code;
-        positionCopyBtn(code);
+        setActiveCode(code);
       }
     }
   }
 
   document.addEventListener('pointerover', handlePointerOnCode, { passive: true });
-  document.addEventListener('pointermove', handlePointerOnCode, { passive: true });
-
   document.addEventListener(
     'pointerout',
     (e) => {
@@ -114,7 +108,7 @@
       if (!leavingCode) return;
       const into = e.relatedTarget;
       if (into === copyBtn || (into && leavingCode.contains(into))) return;
-      scheduleHide();
+      scheduleHideCopyBtn();
     },
     { passive: true }
   );
@@ -141,9 +135,12 @@
     jumpBtn.hidden = true;
 
     jumpBtn.addEventListener('click', () => {
+      const nativeBtn = document.querySelector(
+        '#_timeLine button[aria-label="最新メッセージに移動する"], #_timeLine button[aria-label="Move to latest message"]'
+      );
+      if (nativeBtn) nativeBtn.click();
       const scroller = getTimelineScroller();
-      if (!scroller) return;
-      scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
+      if (scroller) scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' });
       announce('最新のメッセージへ移動しました');
     });
 
@@ -153,43 +150,31 @@
 
   function updateJumpBtn() {
     jumpRaf = 0;
-    const tl = document.getElementById('_timeLine');
     const scroller = getTimelineScroller();
-    if (!tl || !scroller) {
-      if (jumpBtn) jumpBtn.hidden = true;
+    if (!scroller) {
+      if (jumpBtn && !jumpBtn.hidden) jumpBtn.hidden = true;
       return;
     }
     const distFromBottom = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
     if (distFromBottom > 72) {
       const btn = ensureJumpBtn();
-      if (!btn) return;
-      const r = tl.getBoundingClientRect();
-      if (r.width < 120 || r.height < 120) {
-        btn.hidden = true;
-        return;
-      }
-      btn.hidden = false;
-      const bw = btn.offsetWidth || 82;
-      const bh = btn.offsetHeight || 28;
-      btn.style.top = `${Math.round(r.bottom - bh - 14)}px`;
-      btn.style.left = `${Math.round(r.right - bw - 18)}px`;
-    } else if (jumpBtn) {
+      if (btn && btn.hidden) btn.hidden = false;
+    } else if (jumpBtn && !jumpBtn.hidden) {
       jumpBtn.hidden = true;
     }
   }
 
   function scheduleJumpCheck() {
-    if (!jumpRaf) jumpRaf = requestAnimationFrame(updateJumpBtn);
+    if (!jumpRaf) {
+      jumpRaf = requestAnimationFrame(updateJumpBtn);
+    }
   }
 
   document.addEventListener(
     'scroll',
     (e) => {
-      const t = e.target;
-      if (t === document || t?.id === '_timeLine' || t?.parentElement?.id === '_timeLine') {
-        if (activeCode && copyBtn && !copyBtn.hidden) {
-          positionCopyBtn(activeCode);
-        }
+      const target = e.target;
+      if (target === document || target?.id === '_timeLine' || target?.parentElement?.id === '_timeLine') {
         scheduleJumpCheck();
       }
     },
@@ -205,79 +190,204 @@
     { passive: true }
   );
 
-  // 2b. Discoverable Quick Switcher Trigger & Own-Message Right-Align Tagging (Zero React DOM mutation for layout)
-  let quickJumpBtn = null;
-  let quickJumpRaf = 0;
+  // 3. Timeline Own-Message Detection (data-cw-mine) & Live Arrival Animation
   let cachedMyAid = null;
-  let mineRaf = 0;
 
-  function detectMyIdentity() {
+  function getMyIdentity() {
     if (!cachedMyAid) {
       for (const script of document.querySelectorAll('script:not([src])')) {
-        const m = script.textContent?.match(/\bMYID\s*=\s*['"](\d+)['"]/);
-        if (m) {
-          cachedMyAid = m[1];
+        const match = script.textContent?.match(/\bMYID\s*=\s*['"](\d+)['"]/);
+        if (match) {
+          cachedMyAid = match[1];
           break;
         }
       }
     }
-    const acctBtn = document.querySelector('[data-testid="global-header_account-menu_menu-button"]');
-    const myName = acctBtn?.querySelector('div')?.textContent?.trim() || '';
-    const myAvatar = acctBtn?.querySelector('img')?.src || '';
+    const btn = document.querySelector('[data-testid="global-header_account-menu_menu-button"]');
+    const myName = btn?.querySelector('div')?.textContent?.trim() || '';
+    const myAvatar = btn?.querySelector('img')?.src || '';
     return { myAid: cachedMyAid, myName, myAvatar };
   }
 
-  function markOwnMessages() {
-    mineRaf = 0;
-    const tl = document.getElementById('_timeLine');
-    if (!tl) return;
-    const { myAid, myName, myAvatar } = detectMyIdentity();
-    if (!myAid && !myName) return;
+  function setDataset(el, key, value) {
+    if (!el) return;
+    if (value) {
+      if (el.dataset[key] !== value) el.dataset[key] = value;
+    } else if (key in el.dataset) {
+      delete el.dataset[key];
+    }
+  }
 
-    let lastGroupIsMine = false;
-    for (const msg of tl.querySelectorAll('._message')) {
-      if (!msg.id) {
-        lastGroupIsMine = false;
-        if ('cwMine' in msg.dataset) delete msg.dataset.cwMine;
-        continue;
+  const taggedMessages = new WeakSet();
+  const observedContainers = new WeakSet();
+  const roomMaxSeenMid = new Map();
+  let currentRoomId = '';
+  let maxSeenMid = 0n;
+
+  function getCurrentRoomId() {
+    const hashMatch = location.hash?.match(/rid(\d+)/);
+    if (hashMatch) return hashMatch[1];
+    const activeTab = document.querySelector('#_roomListArea li[role="tab"][aria-selected="true"]');
+    return (activeTab && (activeTab.dataset.rid || activeTab.getAttribute('data-rid') || activeTab.id)) || '';
+  }
+
+  function parseMessageId(msgEl) {
+    const match = (msgEl.dataset?.mid || msgEl.id || '').match(/(\d+)$/);
+    if (!match) return 0n;
+    try {
+      return BigInt(match[1]);
+    } catch {
+      return 0n;
+    }
+  }
+
+  function clearLiveArrive(msgEl) {
+    if (msgEl && 'cwLiveArrive' in msgEl.dataset) {
+      delete msgEl.dataset.cwLiveArrive;
+    }
+  }
+
+  function triggerLiveArrive(msgEl) {
+    msgEl.dataset.cwLiveArrive = 'true';
+    const done = () => clearLiveArrive(msgEl);
+    msgEl.addEventListener('animationend', done, { once: true });
+    setTimeout(done, 220);
+  }
+
+  function inheritPrevMine(wrapEl) {
+    let prev = wrapEl.previousElementSibling;
+    while (prev) {
+      const prevMsg = prev.querySelector(':scope > ._message');
+      if (prevMsg && 'cwMine' in prevMsg.dataset) {
+        return prevMsg.dataset.cwMine === 'true';
       }
+      prev = prev.previousElementSibling;
+    }
+    return false;
+  }
 
-      const speaker = msg.querySelector('._speaker');
-      let isMine;
-      if (speaker) {
-        const aid = speaker.querySelector('[data-aid]')?.getAttribute('data-aid') || '';
-        const name = msg.querySelector('[data-testid="timeline_user-name"]')?.textContent?.trim() || '';
-        const avatar = speaker.querySelector('img.userIconImage')?.src || '';
-        if (myAid && aid) {
-          isMine = aid === myAid;
-        } else {
-          isMine = Boolean(myName && name === myName && (!myAvatar || !avatar || avatar === myAvatar));
-        }
-        lastGroupIsMine = isMine;
+  function processTimelineRow(rowEl, identity, allowLiveArrive) {
+    if (!rowEl || rowEl.nodeType !== 1 || rowEl.tagName !== 'DIV') return;
+    const msgEl = rowEl.querySelector(':scope > ._message');
+    if (!msgEl || taggedMessages.has(msgEl)) return;
+    taggedMessages.add(msgEl);
+
+    const speakerEl = msgEl.querySelector(':scope > div > ._speaker');
+    const { myAid, myName, myAvatar } = identity;
+    if (myAid || myName) {
+      if (!msgEl.id) {
+        if ('cwMine' in msgEl.dataset) delete msgEl.dataset.cwMine;
       } else {
-        isMine = lastGroupIsMine;
+        let isMine;
+        if (speakerEl) {
+          const aid = speakerEl.querySelector('[data-aid]')?.getAttribute('data-aid') || '';
+          const name = msgEl.querySelector('[data-testid="timeline_user-name"]')?.textContent?.trim() || '';
+          const avatar = speakerEl.querySelector('img.userIconImage')?.src || '';
+          isMine = myAid && aid ? aid === myAid : Boolean(myName && name === myName && (!myAvatar || !avatar || avatar === myAvatar));
+        } else {
+          isMine = inheritPrevMine(rowEl);
+        }
+        const val = String(isMine);
+        if (msgEl.dataset.cwMine !== val) msgEl.dataset.cwMine = val;
       }
+    }
 
-      const nextVal = String(isMine);
-      if (msg.dataset.cwMine !== nextVal) {
-        msg.dataset.cwMine = nextVal;
+    if (msgEl.id) {
+      const mid = parseMessageId(msgEl);
+      if (allowLiveArrive && mid > 0n && mid > maxSeenMid) {
+        maxSeenMid = mid;
+        if (currentRoomId) roomMaxSeenMid.set(currentRoomId, maxSeenMid);
+        triggerLiveArrive(msgEl);
+      } else if (mid > maxSeenMid) {
+        maxSeenMid = mid;
+        if (currentRoomId) roomMaxSeenMid.set(currentRoomId, maxSeenMid);
       }
     }
   }
 
-  function scheduleMineCheck() {
-    if (!mineRaf) mineRaf = requestAnimationFrame(markOwnMessages);
+  function scanTimeline(listEl) {
+    if (!listEl) return;
+    const rid = getCurrentRoomId();
+    if (rid !== currentRoomId) {
+      currentRoomId = rid;
+      maxSeenMid = roomMaxSeenMid.get(rid) || 0n;
+    }
+    const identity = getMyIdentity();
+    for (const child of listEl.children) {
+      processTimelineRow(child, identity, false);
+    }
   }
+
+  function onTimelineMutations(mutations) {
+    const rid = getCurrentRoomId();
+    const roomChanged = rid !== currentRoomId;
+    if (roomChanged) {
+      currentRoomId = rid;
+      maxSeenMid = roomMaxSeenMid.get(rid) || 0n;
+    }
+
+    let addedCount = 0;
+    for (const mutation of mutations) addedCount += mutation.addedNodes.length;
+    if (addedCount === 0) return;
+
+    const allowLiveArrive = !roomChanged && addedCount <= 2;
+    const identity = getMyIdentity();
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (node.nodeType === 1) processTimelineRow(node, identity, allowLiveArrive);
+      }
+    }
+    scheduleJumpCheck();
+  }
+
+  let observedTimelineList = null;
+  let timelineListObserver = null;
+
+  function attachTimelineObserver(timelineEl) {
+    const listEl = timelineEl?.firstElementChild;
+    if (!listEl || listEl === observedTimelineList) return;
+    if (timelineListObserver) {
+      timelineListObserver.disconnect();
+      timelineListObserver = null;
+    }
+    observedTimelineList = listEl;
+    timelineListObserver = new MutationObserver(onTimelineMutations);
+    timelineListObserver.observe(listEl, { childList: true });
+    scanTimeline(listEl);
+  }
+
+  // 4. External-User Room Warning (data-cw-external)
+  let externalSyncQueued = false;
+
+  function syncExternalWarning() {
+    externalSyncQueued = false;
+    const sendArea = document.getElementById('_chatSendArea');
+    if (!sendArea) return;
+    const roomHeader = document.getElementById('_roomHeader');
+    const selector = '[href*="externalUser"], [aria-label*="組織外"], [data-tooltip*="組織外"]';
+    const hasExternal = Boolean(sendArea.querySelector(selector) || roomHeader?.querySelector(selector));
+    setDataset(sendArea, 'cwExternal', hasExternal ? 'true' : '');
+  }
+
+  function scheduleExternalSync() {
+    if (!externalSyncQueued) {
+      externalSyncQueued = true;
+      queueMicrotask(syncExternalWarning);
+    }
+  }
+
+  // 5. Discoverable Quick-Jump Trigger in Sidebar (#cw-quick-jump-trigger)
+  let quickJumpBtn = null;
+  let quickJumpRaf = 0;
 
   function ensureQuickJumpBtn() {
     if (quickJumpBtn || !document.body) return quickJumpBtn;
     const btn = document.createElement('button');
     btn.id = 'cw-quick-jump-trigger';
     btn.type = 'button';
-    const isMac = /Mac|iPhone|iPad/i.test(navigator.platform || '');
-    const shortcutLabel = isMac ? '⌘K' : 'Ctrl K';
-    btn.setAttribute('aria-label', `${shortcutLabel} でチャットルームを素早く検索・切替`);
-    btn.title = `チャット名で即座に移動 (${shortcutLabel})`;
+    const shortcut = /Mac|iPhone|iPad/i.test(navigator.platform || '') ? '⌘K' : 'Ctrl K';
+    btn.setAttribute('aria-label', `${shortcut} でチャットルームを素早く検索・切替`);
+    btn.title = `チャット名で即座に移動 (${shortcut})`;
 
     const label = document.createElement('span');
     label.className = 'cw-quick-jump__label';
@@ -285,7 +395,7 @@
 
     const kbd = document.createElement('kbd');
     kbd.className = 'cw-quick-jump__kbd';
-    kbd.textContent = shortcutLabel;
+    kbd.textContent = shortcut;
 
     btn.append(label, kbd);
     btn.addEventListener('click', togglePalette);
@@ -294,58 +404,461 @@
     return btn;
   }
 
-  function updateQuickJumpTrigger() {
+  function syncQuickJump() {
     quickJumpRaf = 0;
     const container = document.getElementById('_roomListContainer');
-    const zen = document.documentElement?.dataset?.cwZen === 'true';
-    const rect = container?.getBoundingClientRect();
-    const shouldShow = Boolean(container && !zen && rect && rect.width >= 180 && rect.height > 0);
-    if (!shouldShow) {
+    const isZen = document.documentElement?.dataset?.cwZen === 'true';
+    if (!container || isZen) {
       if (quickJumpBtn) quickJumpBtn.hidden = true;
       return;
     }
     const btn = ensureQuickJumpBtn();
-    if (btn) btn.hidden = false;
+    if (btn) {
+      btn.hidden = false;
+      const occluded = container.querySelector('.fade > div') ? 'true' : 'false';
+      if (btn.dataset.cwOccluded !== occluded) btn.dataset.cwOccluded = occluded;
+    }
   }
 
   function scheduleQuickJumpCheck() {
-    if (!quickJumpRaf) quickJumpRaf = requestAnimationFrame(updateQuickJumpTrigger);
+    if (!quickJumpRaf) {
+      quickJumpRaf = requestAnimationFrame(syncQuickJump);
+    }
   }
 
-  const mountQuickJumpObserver = () => {
+  // 6. Modal Overlay Suppression (data-cw-modal keeps floating pills behind legacy modals)
+  function isVisibleElement(el) {
+    return Boolean(el && el.style.display !== 'none');
+  }
+
+  function watchModalVisibility(el) {
+    if (!el || observedContainers.has(el)) return;
+    observedContainers.add(el);
+    new MutationObserver(syncModalOverlayState).observe(el, {
+      attributes: true,
+      attributeFilter: ['style', 'class'],
+    });
+  }
+
+  function syncModalOverlayState() {
+    const rootEl = document.documentElement;
+    if (!rootEl) return;
+
+    let modalOpen = false;
+    const modalEntry = document.getElementById('RootModalsEntryPoint');
+    if (modalEntry && modalEntry.children.length > 0 && modalEntry.querySelector('[data-testid="backdrop"], [role="dialog"], .dialogContainer')) {
+      modalOpen = true;
+    }
+
+    const wrapper = document.getElementById('_wrapper');
+    if (!modalOpen && wrapper) {
+      for (const child of wrapper.children) {
+        if (
+          child.tagName !== 'DIV' ||
+          child.id === '_globalHeader' ||
+          child.id === '_content' ||
+          child.id === 'RootModalsEntryPoint' ||
+          child.style.display === 'none' ||
+          child.id === '_progressDialog' ||
+          child.id === '_memberDetailDialog' ||
+          child.id === '_roomMemberEditDialog'
+        ) {
+          continue;
+        }
+        if (child.classList.contains('_cwDGBase') || child.classList.contains('_cwFWBase')) {
+          watchModalVisibility(child);
+          if (isVisibleElement(child)) {
+            modalOpen = true;
+            break;
+          }
+          continue;
+        }
+        if (child.querySelector('[data-testid="backdrop"], [role="dialog"], .dialogContainer, ._cwFWBase')) {
+          modalOpen = true;
+          break;
+        }
+      }
+    }
+
+    const content = document.getElementById('_content');
+    if (!modalOpen && content) {
+      for (const child of content.children) {
+        if (child.tagName !== 'DIV' || child.id === '_sideContent' || child.id === '_mainContent') continue;
+        if (child.id === '_fileWindow') {
+          watchModalVisibility(child);
+          if (isVisibleElement(child)) {
+            modalOpen = true;
+            break;
+          }
+          continue;
+        }
+        if (child.querySelector('[data-testid="backdrop"]')) {
+          modalOpen = true;
+          break;
+        }
+      }
+    }
+
+    const val = modalOpen ? 'true' : 'false';
+    if (rootEl.dataset.cwModal !== val) rootEl.dataset.cwModal = val;
+  }
+
+  // 7. Draggable Sidebar / Right-Rail Resizers & Right-Rail Collapse Toggle
+  function mountResizers() {
+    const contentEl = document.getElementById('_content');
+    const sideEl = document.getElementById('_sideContent');
+    if (contentEl && sideEl && !document.getElementById('cw-side-resizer')) {
+      const handle = document.createElement('div');
+      handle.id = 'cw-side-resizer';
+      handle.className = 'cw-resize-handle cw-resize-handle--side';
+      handle.setAttribute('role', 'separator');
+      handle.setAttribute('aria-orientation', 'vertical');
+      handle.setAttribute('aria-label', 'チャット一覧の幅を変更（ダブルクリックでリセット）');
+      handle.title = 'ドラッグで幅を変更 / ダブルクリックで初期幅に戻す';
+
+      let startX = 0;
+      let startWidth = 256;
+      const clamp = (w) => Math.min(380, Math.max(190, Math.round(w)));
+      const isMirrored = () => document.documentElement.dataset.cwLayout === 'mirrored';
+      const computeWidth = (dx) => clamp(startWidth + (isMirrored() ? -dx : dx));
+
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        startX = e.clientX;
+        startWidth = sideEl.getBoundingClientRect().width || 256;
+        document.documentElement.dataset.cwResizing = 'true';
+        handle.classList.add('cw-resize-handle--active');
+        handle.setPointerCapture(e.pointerId);
+      });
+
+      handle.addEventListener('pointermove', (e) => {
+        if (!handle.hasPointerCapture(e.pointerId)) return;
+        document.documentElement.style.setProperty('--cw-side-w', `${computeWidth(e.clientX - startX)}px`);
+      });
+
+      const finishSideResize = (e) => {
+        if (!handle.hasPointerCapture(e.pointerId)) return;
+        handle.releasePointerCapture(e.pointerId);
+        delete document.documentElement.dataset.cwResizing;
+        handle.classList.remove('cw-resize-handle--active');
+        const width = computeWidth(e.clientX - startX);
+        document.documentElement.style.setProperty('--cw-side-w', `${width}px`);
+        try {
+          chrome.storage.sync.set({ sideWidth: width });
+        } catch {}
+        scheduleQuickJumpCheck();
+      };
+
+      handle.addEventListener('pointerup', finishSideResize);
+      handle.addEventListener('pointercancel', finishSideResize);
+      handle.addEventListener('dblclick', () => {
+        try {
+          chrome.storage.sync.set({ sideWidth: null });
+        } catch {}
+        announce('サイドバーの幅を初期値に戻しました');
+        scheduleQuickJumpCheck();
+      });
+      contentEl.appendChild(handle);
+    }
+
+    const mainEl = document.getElementById('_mainContent');
+    const railEl = mainEl?.querySelector('.roomMainContent__roomInfo:has(#_subContent)');
+    if (mainEl && railEl && !document.getElementById('cw-rail-resizer')) {
+      const handle = document.createElement('div');
+      handle.id = 'cw-rail-resizer';
+      handle.className = 'cw-resize-handle cw-resize-handle--rail';
+      handle.setAttribute('role', 'separator');
+      handle.setAttribute('aria-orientation', 'vertical');
+      handle.setAttribute('aria-label', '概要・タスクパネルの幅を変更（ダブルクリックでリセット）');
+      handle.title = 'ドラッグで幅を変更 / ダブルクリックで初期幅に戻す';
+
+      let startX = 0;
+      let startWidth = 316;
+      const clamp = (w) => Math.min(560, Math.max(230, Math.round(w)));
+      const isMirrored = () => document.documentElement.dataset.cwLayout === 'mirrored';
+      const computeWidth = (dx) => clamp(startWidth + (isMirrored() ? dx : -dx));
+
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        startX = e.clientX;
+        startWidth = railEl.getBoundingClientRect().width || 316;
+        document.documentElement.dataset.cwResizing = 'true';
+        handle.classList.add('cw-resize-handle--active');
+        handle.setPointerCapture(e.pointerId);
+      });
+
+      handle.addEventListener('pointermove', (e) => {
+        if (!handle.hasPointerCapture(e.pointerId)) return;
+        document.documentElement.style.setProperty('--cw-rail-w', `${computeWidth(e.clientX - startX)}px`);
+      });
+
+      const finishRailResize = (e) => {
+        if (!handle.hasPointerCapture(e.pointerId)) return;
+        handle.releasePointerCapture(e.pointerId);
+        delete document.documentElement.dataset.cwResizing;
+        handle.classList.remove('cw-resize-handle--active');
+        const width = computeWidth(e.clientX - startX);
+        document.documentElement.style.setProperty('--cw-rail-w', `${width}px`);
+        try {
+          chrome.storage.sync.set({ railWidth: width });
+        } catch {}
+      };
+
+      handle.addEventListener('pointerup', finishRailResize);
+      handle.addEventListener('pointercancel', finishRailResize);
+      handle.addEventListener('dblclick', () => {
+        try {
+          chrome.storage.sync.set({ railWidth: null });
+        } catch {}
+        announce('右パネルの幅を初期値に戻しました');
+      });
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'cw-rail-toggle';
+      toggleBtn.setAttribute('aria-label', '概要・タスクパネルを折りたたみ / 展開 (Alt+])');
+      toggleBtn.title = '概要・タスクパネルを切替 (Alt+])';
+      toggleBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+      toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleRailCollapsed();
+      });
+
+      handle.appendChild(toggleBtn);
+      mainEl.appendChild(handle);
+    }
+  }
+
+  // 8. Scoped Observers (zero permanent subtree:true observers)
+  function observeOnce(el, callback, options) {
+    if (!el || observedContainers.has(el)) return false;
+    observedContainers.add(el);
+    new MutationObserver(callback).observe(el, options);
+    return true;
+  }
+
+  function attachScopedObservers() {
+    const rootEl = document.getElementById('root');
+    if (rootEl) {
+      observeOnce(rootEl, syncOverlayHosts, { childList: true });
+    }
+
+    const wrapperEl = document.getElementById('_wrapper');
+    if (
+      wrapperEl &&
+      observeOnce(
+        wrapperEl,
+        (mutations) => {
+          let structureChanged = false;
+          let modalChanged = false;
+          const wasModalOpen = document.documentElement?.dataset?.cwModal === 'true';
+          for (const mutation of mutations) {
+            if (wasModalOpen && mutation.removedNodes.length > 0) modalChanged = true;
+            for (const node of mutation.addedNodes) {
+              if (node.nodeType !== 1) continue;
+              if (node.id === '_content' || node.id === '_globalHeader' || node.id === 'RootModalsEntryPoint') {
+                structureChanged = true;
+              } else {
+                modalChanged = true;
+                if (node.classList.contains('_cwDGBase') || node.classList.contains('_cwFWBase')) {
+                  watchModalVisibility(node);
+                }
+              }
+            }
+          }
+          if (structureChanged) {
+            attachScopedObservers();
+            syncOverlayHosts();
+            mountResizers();
+          }
+          if (modalChanged || structureChanged) syncModalOverlayState();
+        },
+        { childList: true }
+      )
+    ) {
+      for (const child of wrapperEl.children) {
+        if (child.classList.contains('_cwDGBase') || child.classList.contains('_cwFWBase')) {
+          watchModalVisibility(child);
+        }
+      }
+      syncModalOverlayState();
+    }
+
+    const modalEntry = document.getElementById('RootModalsEntryPoint');
+    if (modalEntry) {
+      observeOnce(modalEntry, syncModalOverlayState, { childList: true }) && syncModalOverlayState();
+    }
+
+    const contentEl = document.getElementById('_content');
+    if (contentEl) {
+      observeOnce(
+        contentEl,
+        (mutations) => {
+          let added = false;
+          for (const mutation of mutations) {
+            for (const node of mutation.addedNodes) {
+              if (node.nodeType === 1 && node.id === '_fileWindow') watchModalVisibility(node);
+              added = true;
+            }
+          }
+          if (added) {
+            attachScopedObservers();
+            mountResizers();
+          }
+          syncModalOverlayState();
+        },
+        { childList: true }
+      ) && syncModalOverlayState();
+    }
+
+    const sideEl = document.getElementById('_sideContent');
+    if (sideEl) {
+      observeOnce(
+        sideEl,
+        () => {
+          attachScopedObservers();
+          scheduleQuickJumpCheck();
+        },
+        { childList: true }
+      );
+    }
+
+    const roomListContainer = document.getElementById('_roomListContainer');
+    if (roomListContainer) {
+      observeOnce(
+        roomListContainer,
+        () => {
+          attachScopedObservers();
+          scheduleQuickJumpCheck();
+        },
+        { childList: true }
+      ) && syncQuickJump();
+
+      const fadeEl = roomListContainer.querySelector('.fade');
+      if (fadeEl) {
+        observeOnce(fadeEl, scheduleQuickJumpCheck, { childList: true });
+      }
+    }
+
+    const mainEl = document.getElementById('_mainContent');
+    if (mainEl) {
+      observeOnce(
+        mainEl,
+        () => {
+          attachScopedObservers();
+          mountResizers();
+          scheduleExternalSync();
+        },
+        { childList: true }
+      );
+    }
+
+    const roomHeader = document.getElementById('_roomHeader');
+    if (roomHeader) {
+      observeOnce(roomHeader, scheduleExternalSync, { childList: true }) && scheduleExternalSync();
+    }
+
+    const timelineEl = document.getElementById('_timeLine');
+    if (timelineEl) {
+      if (
+        observeOnce(
+          timelineEl,
+          () => {
+            attachTimelineObserver(timelineEl);
+            scheduleJumpCheck();
+            scheduleExternalSync();
+            attachScopedObservers();
+          },
+          { childList: true }
+        )
+      ) {
+        attachTimelineObserver(timelineEl);
+        scheduleJumpCheck();
+      } else {
+        attachTimelineObserver(timelineEl);
+      }
+    }
+
+    const sendArea = document.getElementById('_chatSendArea');
+    if (sendArea) {
+      observeOnce(
+        sendArea,
+        () => {
+          scheduleExternalSync();
+          attachScopedObservers();
+        },
+        { childList: true }
+      ) && scheduleExternalSync();
+      const firstChild = sendArea.firstElementChild;
+      if (firstChild) observeOnce(firstChild, scheduleExternalSync, { childList: true });
+    }
+
+    const roomInfo = mainEl?.querySelector('.roomMainContent__roomInfo');
+    if (roomInfo) {
+      observeOnce(
+        roomInfo,
+        () => {
+          attachScopedObservers();
+          mountResizers();
+        },
+        { childList: true }
+      );
+    }
+  }
+
+  function init() {
     syncOverlayHosts();
-    updateQuickJumpTrigger();
-    markOwnMessages();
+    syncExternalWarning();
+    syncModalOverlayState();
+    syncQuickJump();
+    mountResizers();
+    attachScopedObservers();
+
     if (document.documentElement) {
       new MutationObserver(() => {
-        updateQuickJumpTrigger();
+        syncQuickJump();
         scheduleJumpCheck();
-      }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-cw-zen'] });
-    }
-    const root = document.getElementById('root') || document.body;
-    if (root) {
-      const obs = new MutationObserver(() => {
-        syncOverlayHosts();
-        if (document.getElementById('_roomListContainer')) {
-          if (!quickJumpBtn) updateQuickJumpTrigger();
-          else scheduleQuickJumpCheck();
-          scheduleJumpCheck();
-        }
-        if (document.getElementById('_timeLine')) {
-          scheduleMineCheck();
-        }
+      }).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-cw-zen', 'data-cw-layout'],
       });
-      obs.observe(root, { childList: true, subtree: true });
     }
-  };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountQuickJumpObserver, { once: true });
-  } else {
-    mountQuickJumpObserver();
+    const isAppMounted = () =>
+      Boolean(
+        document.getElementById('_wrapper') &&
+          document.getElementById('_sideContent') &&
+          document.getElementById('_mainContent') &&
+          document.getElementById('_timeLine')
+      );
+
+    if (!isAppMounted()) {
+      const bootTarget = document.getElementById('root') || document.body;
+      if (bootTarget) {
+        const bootObserver = new MutationObserver(() => {
+          attachScopedObservers();
+          if (isAppMounted()) {
+            mountResizers();
+            syncQuickJump();
+            syncExternalWarning();
+            syncModalOverlayState();
+            bootObserver.disconnect();
+          }
+        });
+        bootObserver.observe(bootTarget, { childList: true, subtree: true });
+      }
+    }
   }
 
-  // 3. Native <dialog> Top-Layer Quick Room Switcher (Cmd/Ctrl + K)
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+
+  // 9. Quick Room Switcher Palette (Cmd/Ctrl+K)
   let palette = null;
   let searchInput = null;
   let listEl = null;
@@ -353,29 +866,26 @@
   let selectedIdx = 0;
 
   function collectRooms() {
-    const items = [...document.querySelectorAll('#_roomListArea li[role="tab"]')];
-    return items.map((el) => {
-      const titleEl = el.querySelector('p');
-      const imgEl = el.querySelector('img[data-testid="room-list_room-icon"]');
-      const unreadEl = el.querySelector('[data-testid*="unread"], [class*="unread"]');
+    return [...document.querySelectorAll('#_roomListArea li[role="tab"]')].map((el) => {
+      const nameEl = el.querySelector('p');
+      const avatarEl = el.querySelector('img[data-testid="room-list_room-icon"]');
+      const badgeEl = el.querySelector('[data-testid*="unread"], [class*="unread"]');
       return {
         el,
-        name: (titleEl?.textContent || el.textContent || '').trim(),
-        avatar: imgEl?.src || '',
+        name: (nameEl?.textContent || el.textContent || '').trim(),
+        avatar: avatarEl?.src || '',
         selected: el.getAttribute('aria-selected') === 'true',
-        unread: unreadEl?.textContent?.trim() || '',
+        unread: badgeEl?.textContent?.trim() || '',
       };
     });
   }
 
-  function renderList(filter = '') {
+  function renderPaletteList(query = '') {
     if (!listEl) return;
-    const q = filter.trim().toLowerCase();
-    const filtered = q
-      ? entries.filter((item) => item.name.toLowerCase().includes(q))
-      : entries;
-
+    const q = query.trim().toLowerCase();
+    const filtered = q ? entries.filter((item) => item.name.toLowerCase().includes(q)) : entries;
     listEl.replaceChildren();
+
     if (!filtered.length) {
       const empty = document.createElement('li');
       empty.className = 'cw-palette__empty';
@@ -386,7 +896,6 @@
     }
 
     selectedIdx = Math.max(0, Math.min(selectedIdx, filtered.length - 1));
-
     filtered.forEach((item, idx) => {
       const li = document.createElement('li');
       li.className = 'cw-palette__item';
@@ -428,7 +937,7 @@
     });
   }
 
-  function moveSelection(delta) {
+  function movePaletteSelection(delta) {
     const opts = [...listEl.querySelectorAll('.cw-palette__item')];
     if (!opts.length) return;
     selectedIdx = (selectedIdx + delta + opts.length) % opts.length;
@@ -468,20 +977,19 @@
 
     searchInput.addEventListener('input', () => {
       selectedIdx = 0;
-      renderList(searchInput.value);
+      renderPaletteList(searchInput.value);
     });
 
     searchInput.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
-        moveSelection(1);
+        movePaletteSelection(1);
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        moveSelection(-1);
+        movePaletteSelection(-1);
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        const active = listEl.querySelector('.cw-palette__item[aria-selected="true"]');
-        active?.click();
+        listEl.querySelector('.cw-palette__item[aria-selected="true"]')?.click();
       }
     });
 
@@ -502,11 +1010,12 @@
     entries = collectRooms();
     selectedIdx = 0;
     searchInput.value = '';
-    renderList('');
+    renderPaletteList('');
     dlg.showModal();
     searchInput.focus();
   }
 
+  // 10. Mode Toggles & Global Keyboard Shortcuts
   async function toggleZenMode() {
     const next = document.documentElement.dataset.cwZen !== 'true';
     document.documentElement.dataset.cwZen = String(next);
@@ -516,6 +1025,16 @@
       await chrome.storage.sync.set({ zen: next });
     } catch {}
     announce(next ? '集中モードをオンにしました' : '集中モードをオフにしました');
+  }
+
+  async function toggleRailCollapsed() {
+    const next = document.documentElement.dataset.cwRailCollapsed !== 'true';
+    document.documentElement.dataset.cwRailCollapsed = String(next);
+    scheduleJumpCheck();
+    try {
+      await chrome.storage.sync.set({ railCollapsed: next });
+    } catch {}
+    announce(next ? '概要・タスクパネルを折りたたみました' : '概要・タスクパネルを展開しました');
   }
 
   function isEditableTarget(target) {
@@ -542,6 +1061,11 @@
       ) {
         e.preventDefault();
         toggleZenMode();
+        return;
+      }
+      if (e.altKey && !mod && !e.shiftKey && (e.code === 'BracketRight' || e.key === ']')) {
+        e.preventDefault();
+        toggleRailCollapsed();
         return;
       }
       if (mod || e.altKey || isEditableTarget(e.target) || palette?.open) return;

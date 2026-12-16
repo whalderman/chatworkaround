@@ -3,12 +3,25 @@
     theme: 'sumi',
     mode: 'auto',
     density: 'cozy',
+    layoutWidth: 'default',
+    layoutOrder: 'standard',
+    railCollapsed: false,
+    sideWidth: null,
+    railWidth: null,
     zen: false,
+    hideChatworkLive: false,
+    calmEmoticons: false,
     fontPreset: 'system',
     customFont: '',
     fontSize: 14.5,
     lineHeight: 1.65,
     measure: 48,
+  };
+
+  const LAYOUT_PRESETS = {
+    slim: { side: 216, rail: 268 },
+    default: { side: 256, rail: 316 },
+    wide: { side: 304, rail: 368 },
   };
 
   const FONT_STACKS = {
@@ -71,6 +84,7 @@
 
   let hasApplied = false;
   let lastVisualKey = '';
+  let lastLayoutOrder = DEFAULTS.layoutOrder;
   let activeRemoteSpecs = [];
   let customDebounceTimer = 0;
 
@@ -79,7 +93,7 @@
 
   const loadRemoteSpecs = (specs) => {
     if (!loader || !specs.length) return;
-    const text = document.body?.innerText || '';
+    const text = document.body?.textContent || '';
     for (const spec of specs) {
       loader.loadGoogleFont(spec, text).catch(() => {});
     }
@@ -89,6 +103,7 @@
     const settings = { ...DEFAULTS, ...cfg };
     const root = document.documentElement;
     const visualKey = `${settings.theme}|${settings.mode}`;
+    const orderChanged = hasApplied && settings.layoutOrder !== lastLayoutOrder;
 
     const custom = sanitizeFontInput(settings.customFont);
     const customStack = formatFontStack(custom);
@@ -98,12 +113,29 @@
         : FONT_STACKS[settings.fontPreset] || FONT_STACKS.system;
 
     const write = () => {
+      const preset = LAYOUT_PRESETS[settings.layoutWidth] || LAYOUT_PRESETS.default;
+      const sideW =
+        Number.isFinite(settings.sideWidth) && settings.sideWidth > 0
+          ? Math.min(380, Math.max(190, Math.round(settings.sideWidth)))
+          : preset.side;
+      const railW =
+        Number.isFinite(settings.railWidth) && settings.railWidth > 0
+          ? Math.min(560, Math.max(230, Math.round(settings.railWidth)))
+          : preset.rail;
+
       root.dataset.cwTheme = settings.theme;
       root.dataset.cwMode = settings.mode;
       root.dataset.cwDensity = settings.density;
+      root.dataset.cwLayoutWidth = settings.layoutWidth in LAYOUT_PRESETS ? settings.layoutWidth : 'default';
+      root.dataset.cwLayout = settings.layoutOrder === 'mirrored' ? 'mirrored' : 'standard';
+      root.dataset.cwRailCollapsed = String(Boolean(settings.railCollapsed));
       root.dataset.cwZen = String(Boolean(settings.zen));
+      root.dataset.cwHideLive = String(Boolean(settings.hideChatworkLive));
+      root.dataset.cwCalmEmoticons = String(Boolean(settings.calmEmoticons));
       root.dataset.cwFont = settings.fontPreset;
 
+      root.style.setProperty('--cw-side-w', `${sideW}px`);
+      root.style.setProperty('--cw-rail-w', `${railW}px`);
       root.style.setProperty('--cw-font-sans', fontStack);
       root.style.setProperty('--cw-reading-size', `${Number(settings.fontSize) || DEFAULTS.fontSize}px`);
       root.style.setProperty('--cw-reading-leading', `${Number(settings.lineHeight) || DEFAULTS.lineHeight}`);
@@ -112,14 +144,27 @@
     };
 
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (hasApplied && visualKey !== lastVisualKey && document.startViewTransition && !reduceMotion && document.body) {
-      document.startViewTransition(write);
+    if (
+      hasApplied &&
+      (visualKey !== lastVisualKey || orderChanged) &&
+      document.startViewTransition &&
+      !reduceMotion &&
+      document.body
+    ) {
+      if (orderChanged) root.dataset.cwVtMorph = 'layout';
+      const vt = document.startViewTransition(write);
+      if (orderChanged) {
+        vt.finished.finally(() => {
+          if (root.dataset.cwVtMorph === 'layout') delete root.dataset.cwVtMorph;
+        });
+      }
     } else {
       write();
     }
 
     hasApplied = true;
     lastVisualKey = visualKey;
+    lastLayoutOrder = settings.layoutOrder;
 
     loader?.loadLocalFaces('base', LOCAL_BASE_FACES).catch(() => {});
 

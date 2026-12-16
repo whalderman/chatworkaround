@@ -23,11 +23,10 @@ const CSS_FILES = [
 ];
 
 const REQUIRED_MODERN_CSS_TOKENS = [
-  'corner-shape:',
   'row-rule:',
   'scroll-state(',
   'anchor-name:',
-  '--cw-roomlist-scroll',
+  'cw-live-arrive',
 ];
 
 function minifyHtml(html) {
