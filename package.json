@@ -1,0 +1,13 @@
+{
+  "name": "chatworkaround",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Modern Chrome 159+ UI extension for Chatwork with Japanese minimalism, 6 themes, and custom typography",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

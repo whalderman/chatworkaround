@@ -55,7 +55,7 @@ body {
   width: 380px;
   background: var(--p-bg);
   color: var(--p-text);
-  font-family: "CW Inter Variable", "CW BIZ UDPGothic", "Hiragino Sans", system-ui, sans-serif;
+  font-family: "CW Inter Variable", "BIZ UDPGothic", "Hiragino Sans", system-ui, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   word-break: auto-phrase;

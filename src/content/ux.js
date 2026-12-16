@@ -1,4 +1,18 @@
 (() => {
+  function getOverlayHost() {
+    return document.getElementById('_wrapper') || document.getElementById('root') || document.body;
+  }
+
+  function syncOverlayHosts() {
+    const host = getOverlayHost();
+    if (!host) return;
+    for (const el of [copyBtn, jumpBtn, quickJumpBtn]) {
+      if (el && el.parentElement !== host) {
+        host.appendChild(el);
+      }
+    }
+  }
+
   // 0. Polite Screen-Reader Status Announcer (WCAG 4.1.3)
   let liveEl = null;
   function announce(msg) {
@@ -51,7 +65,7 @@
 
     copyBtn.addEventListener('pointerenter', () => clearTimeout(hideTimer));
     copyBtn.addEventListener('pointerleave', scheduleHide);
-    document.body.appendChild(copyBtn);
+    getOverlayHost().appendChild(copyBtn);
     return copyBtn;
   }
 
@@ -133,7 +147,7 @@
       announce('最新のメッセージへ移動しました');
     });
 
-    document.body.appendChild(jumpBtn);
+    getOverlayHost().appendChild(jumpBtn);
     return jumpBtn;
   }
 
@@ -191,9 +205,69 @@
     { passive: true }
   );
 
-  // 2b. Discoverable Quick Switcher Trigger anchored below #_roomListContainer (Zero React DOM mutation)
+  // 2b. Discoverable Quick Switcher Trigger & Own-Message Right-Align Tagging (Zero React DOM mutation for layout)
   let quickJumpBtn = null;
   let quickJumpRaf = 0;
+  let cachedMyAid = null;
+  let mineRaf = 0;
+
+  function detectMyIdentity() {
+    if (!cachedMyAid) {
+      for (const script of document.querySelectorAll('script:not([src])')) {
+        const m = script.textContent?.match(/\bMYID\s*=\s*['"](\d+)['"]/);
+        if (m) {
+          cachedMyAid = m[1];
+          break;
+        }
+      }
+    }
+    const acctBtn = document.querySelector('[data-testid="global-header_account-menu_menu-button"]');
+    const myName = acctBtn?.querySelector('div')?.textContent?.trim() || '';
+    const myAvatar = acctBtn?.querySelector('img')?.src || '';
+    return { myAid: cachedMyAid, myName, myAvatar };
+  }
+
+  function markOwnMessages() {
+    mineRaf = 0;
+    const tl = document.getElementById('_timeLine');
+    if (!tl) return;
+    const { myAid, myName, myAvatar } = detectMyIdentity();
+    if (!myAid && !myName) return;
+
+    let lastGroupIsMine = false;
+    for (const msg of tl.querySelectorAll('._message')) {
+      if (!msg.id) {
+        lastGroupIsMine = false;
+        if ('cwMine' in msg.dataset) delete msg.dataset.cwMine;
+        continue;
+      }
+
+      const speaker = msg.querySelector('._speaker');
+      let isMine;
+      if (speaker) {
+        const aid = speaker.querySelector('[data-aid]')?.getAttribute('data-aid') || '';
+        const name = msg.querySelector('[data-testid="timeline_user-name"]')?.textContent?.trim() || '';
+        const avatar = speaker.querySelector('img.userIconImage')?.src || '';
+        if (myAid && aid) {
+          isMine = aid === myAid;
+        } else {
+          isMine = Boolean(myName && name === myName && (!myAvatar || !avatar || avatar === myAvatar));
+        }
+        lastGroupIsMine = isMine;
+      } else {
+        isMine = lastGroupIsMine;
+      }
+
+      const nextVal = String(isMine);
+      if (msg.dataset.cwMine !== nextVal) {
+        msg.dataset.cwMine = nextVal;
+      }
+    }
+  }
+
+  function scheduleMineCheck() {
+    if (!mineRaf) mineRaf = requestAnimationFrame(markOwnMessages);
+  }
 
   function ensureQuickJumpBtn() {
     if (quickJumpBtn || !document.body) return quickJumpBtn;
@@ -215,7 +289,7 @@
 
     btn.append(label, kbd);
     btn.addEventListener('click', togglePalette);
-    document.body.appendChild(btn);
+    getOverlayHost().appendChild(btn);
     quickJumpBtn = btn;
     return btn;
   }
@@ -239,7 +313,9 @@
   }
 
   const mountQuickJumpObserver = () => {
+    syncOverlayHosts();
     updateQuickJumpTrigger();
+    markOwnMessages();
     if (document.documentElement) {
       new MutationObserver(() => {
         updateQuickJumpTrigger();
@@ -249,10 +325,14 @@
     const root = document.getElementById('root') || document.body;
     if (root) {
       const obs = new MutationObserver(() => {
+        syncOverlayHosts();
         if (document.getElementById('_roomListContainer')) {
           if (!quickJumpBtn) updateQuickJumpTrigger();
           else scheduleQuickJumpCheck();
           scheduleJumpCheck();
+        }
+        if (document.getElementById('_timeLine')) {
+          scheduleMineCheck();
         }
       });
       obs.observe(root, { childList: true, subtree: true });
@@ -429,9 +509,13 @@
 
   async function toggleZenMode() {
     const next = document.documentElement.dataset.cwZen !== 'true';
-    await chrome.storage.sync.set({ zen: next });
-    announce(next ? '集中モードをオンにしました' : '集中モードをオフにしました');
+    document.documentElement.dataset.cwZen = String(next);
+    scheduleQuickJumpCheck();
     scheduleJumpCheck();
+    try {
+      await chrome.storage.sync.set({ zen: next });
+    } catch {}
+    announce(next ? '集中モードをオンにしました' : '集中モードをオフにしました');
   }
 
   function isEditableTarget(target) {
@@ -445,12 +529,17 @@
     'keydown',
     (e) => {
       const mod = e.metaKey || e.ctrlKey;
-      if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+      if (mod && !e.altKey && !e.shiftKey && (e.code === 'KeyK' || e.key.toLowerCase() === 'k')) {
         e.preventDefault();
         togglePalette();
         return;
       }
-      if (mod && !e.altKey && !e.shiftKey && e.key === '\\') {
+      if (
+        mod &&
+        !e.altKey &&
+        !e.shiftKey &&
+        (e.code === 'Backslash' || e.code === 'IntlYen' || e.code === 'IntlRo' || e.key === '\\' || e.key === '¥')
+      ) {
         e.preventDefault();
         toggleZenMode();
         return;

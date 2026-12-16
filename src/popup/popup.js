@@ -116,3 +116,4 @@ resetBtn.addEventListener('click', () => {
 });
 
 chrome.storage.sync.get(DEFAULTS).then(syncPreviewAndUI);
+globalThis.__cwFontLoader?.loadGoogleFont({ query: 'BIZ+UDPGothic:wght@400;700' }, document.body.innerText).catch(() => {});
