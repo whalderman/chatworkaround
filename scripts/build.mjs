@@ -97,7 +97,7 @@ function copyAssets() {
 }
 
 function packZip(version) {
-  const zipName = `chatworkaround-v${version}.zip`;
+  const zipName = `dist.zip`;
   const zipPath = path.join(ROOT, zipName);
   fs.rmSync(zipPath, { force: true });
   execFileSync('7z', ['a', '-tzip', '-mx=9', '-mfb=258', '-mpass=15', zipPath, '.'], {
