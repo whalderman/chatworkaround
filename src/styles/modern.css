@@ -2535,7 +2535,8 @@ dialog#cw-room-palette :where(kbd, input) {
         font-size: 0.74rem;
         font-variant-numeric: tabular-nums;
         font-weight: 640;
-        line-height: 1;
+        line-height: 20px;
+        block-size: 20px;
       }
 
       &:hover {
