@@ -7,7 +7,7 @@
 **Extension Name**
 Chatworkaround
 
-**Short Description** (91 / 132 chars)
+**Short Description** (83 / 132 chars)
 ```
 ChatworkのUIを和モダンに刷新。ダークモード・6種テーマ＆4色カスタム、社外誤爆防止、ビデオ通話非表示、日本語フォント最適化、Ctrl+Kクイック切替に対応。
 ```
