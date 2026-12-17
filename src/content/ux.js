@@ -190,7 +190,7 @@
     { passive: true }
   );
 
-  // 3. Timeline Own-Message Detection (data-cw-mine) & Live Arrival Animation
+  // 3. Timeline Row Taggers (cwMsgWrap, cwDate, cwSpeaker, cwMine, cwSystem, cwWide, cwToMention, cwTaskOnly, cwTaskState, cwLiveArrive)
   let cachedMyAid = null;
 
   function getMyIdentity() {
@@ -218,7 +218,14 @@
     }
   }
 
+  function setBoolDataset(el, key, flag) {
+    if (!el) return;
+    const val = flag ? 'true' : 'false';
+    if (el.dataset[key] !== val) el.dataset[key] = val;
+  }
+
   const taggedMessages = new WeakSet();
+  const taggedSurfaces = new WeakSet();
   const observedContainers = new WeakSet();
   const roomMaxSeenMid = new Map();
   let currentRoomId = '';
@@ -269,16 +276,31 @@
   function processTimelineRow(rowEl, identity, allowLiveArrive) {
     if (!rowEl || rowEl.nodeType !== 1 || rowEl.tagName !== 'DIV') return;
     const msgEl = rowEl.querySelector(':scope > ._message');
-    if (!msgEl || taggedMessages.has(msgEl)) return;
+    if (!msgEl) {
+      if (rowEl.children.length === 1) {
+        const w1 = rowEl.firstElementChild;
+        const w2 = w1?.children.length === 1 ? w1.firstElementChild : null;
+        const leaf = w2?.children.length === 1 ? w2.firstElementChild : null;
+        const isDate = Boolean(leaf && leaf.tagName === 'SPAN' && leaf.children.length === 0);
+        setDataset(rowEl, 'cwDate', isDate ? 'true' : '');
+      }
+      return;
+    }
+
+    setDataset(rowEl, 'cwMsgWrap', 'true');
+    setDataset(rowEl, 'cwDate', '');
+    if (taggedMessages.has(msgEl)) return;
     taggedMessages.add(msgEl);
 
     const speakerEl = msgEl.querySelector(':scope > div > ._speaker');
+    setBoolDataset(msgEl, 'cwSpeaker', Boolean(speakerEl));
+
     const { myAid, myName, myAvatar } = identity;
+    let isMine = false;
     if (myAid || myName) {
       if (!msgEl.id) {
         if ('cwMine' in msgEl.dataset) delete msgEl.dataset.cwMine;
       } else {
-        let isMine;
         if (speakerEl) {
           const aid = speakerEl.querySelector('[data-aid]')?.getAttribute('data-aid') || '';
           const name = msgEl.querySelector('[data-testid="timeline_user-name"]')?.textContent?.trim() || '';
@@ -287,8 +309,45 @@
         } else {
           isMine = inheritPrevMine(rowEl);
         }
-        const val = String(isMine);
-        if (msgEl.dataset.cwMine !== val) msgEl.dataset.cwMine = val;
+        setBoolDataset(msgEl, 'cwMine', isMine);
+      }
+    }
+
+    const isSystem = Boolean(
+      msgEl.querySelector('pre span[data-cwtag^="[dtext:"]') &&
+        !msgEl.querySelector('.chatInfo, .chatQuote, [data-cwtag^="[dtext:task_"], [data-cwtag^="[dtext:file_"]')
+    );
+    setDataset(msgEl, 'cwSystem', isSystem ? 'true' : '');
+
+    const isWide = Boolean(msgEl.querySelector('.chatInfo, .chatQuote, code[data-cwopen="[code]"]'));
+    setDataset(msgEl, 'cwWide', isWide ? 'true' : '');
+
+    const mentionSelector = myAid
+      ? isMine
+        ? `[data-cwtag="[To:${myAid}]"], [data-cwtag^="[rp aid=${myAid} "]`
+        : `[data-cwtag="[To:${myAid}]"], [data-cwtag^="[rp aid=${myAid} "], [data-cwtag="[toall]"]`
+      : '';
+    const isMentionForMe = Boolean(
+      mentionSelector &&
+        [...msgEl.querySelectorAll(mentionSelector)].some((el) => !el.closest('.chatQuote'))
+    );
+    setDataset(msgEl, 'cwToMention', isMentionForMe ? 'true' : '');
+
+    const pre = msgEl.querySelector('pre');
+    if (
+      pre &&
+      pre.children.length === 1 &&
+      pre.firstElementChild.classList.contains('chatInfo') &&
+      pre.firstElementChild.querySelector('.chatInfoTaskArea')
+    ) {
+      setDataset(pre, 'cwTaskOnly', 'true');
+    }
+
+    for (const info of msgEl.querySelectorAll('.chatInfo')) {
+      if (info.querySelector('[data-cwtag*="task_done"]')) {
+        setDataset(info, 'cwTaskState', 'done');
+      } else if (info.querySelector('[data-cwtag*="task_added"]')) {
+        setDataset(info, 'cwTaskState', 'added');
       }
     }
 
@@ -356,77 +415,76 @@
     scanTimeline(listEl);
   }
 
-  // 4. External-User Room Warning (data-cw-external)
-  let externalSyncQueued = false;
-
-  function syncExternalWarning() {
-    externalSyncQueued = false;
-    const sendArea = document.getElementById('_chatSendArea');
-    if (!sendArea) return;
-    const roomHeader = document.getElementById('_roomHeader');
-    const selector = '[href*="externalUser"], [aria-label*="組織外"], [data-tooltip*="組織外"]';
-    const hasExternal = Boolean(sendArea.querySelector(selector) || roomHeader?.querySelector(selector));
-    setDataset(sendArea, 'cwExternal', hasExternal ? 'true' : '');
-  }
-
-  function scheduleExternalSync() {
-    if (!externalSyncQueued) {
-      externalSyncQueued = true;
-      queueMicrotask(syncExternalWarning);
+  // 4. Portal, Dialog & Surface Internals Tagger (zero subtree:true, runs on mount/open)
+  function tagOverdueTasks(rootEl) {
+    for (const task of rootEl.querySelectorAll('._taskList')) {
+      const isOverdue = Boolean(task.querySelector('.taskDateLimit__dueDate--limitOver, .taskDateLimit__dueTime--limitOver'));
+      setDataset(task, 'cwOverdue', isOverdue ? 'true' : '');
     }
   }
 
-  // 5. Discoverable Quick-Jump Trigger in Sidebar (#cw-quick-jump-trigger)
-  let quickJumpBtn = null;
-  let quickJumpRaf = 0;
-
-  function ensureQuickJumpBtn() {
-    if (quickJumpBtn || !document.body) return quickJumpBtn;
-    const btn = document.createElement('button');
-    btn.id = 'cw-quick-jump-trigger';
-    btn.type = 'button';
-    const shortcut = /Mac|iPhone|iPad/i.test(navigator.platform || '') ? '⌘K' : 'Ctrl K';
-    btn.setAttribute('aria-label', `${shortcut} でチャットルームを素早く検索・切替`);
-    btn.title = `チャット名で即座に移動 (${shortcut})`;
-
-    const label = document.createElement('span');
-    label.className = 'cw-quick-jump__label';
-    label.textContent = 'チャットを素早く切替';
-
-    const kbd = document.createElement('kbd');
-    kbd.className = 'cw-quick-jump__kbd';
-    kbd.textContent = shortcut;
-
-    btn.append(label, kbd);
-    btn.addEventListener('click', togglePalette);
-    getOverlayHost().appendChild(btn);
-    quickJumpBtn = btn;
-    return btn;
+  function hasNonSvgText(node) {
+    for (const child of node.childNodes) {
+      if (child.nodeType === 3 && child.nodeValue.trim()) return true;
+      if (child.nodeType === 1 && child.tagName !== 'SVG' && child.tagName !== 'svg' && hasNonSvgText(child)) {
+        return true;
+      }
+    }
+    return false;
   }
 
-  function syncQuickJump() {
-    quickJumpRaf = 0;
-    const container = document.getElementById('_roomListContainer');
-    const isZen = document.documentElement?.dataset?.cwZen === 'true';
-    if (!container || isZen) {
-      if (quickJumpBtn) quickJumpBtn.hidden = true;
-      return;
+  function tagSurfaceInternals(rootEl, force = false) {
+    if (!rootEl || rootEl.nodeType !== 1 || (!force && taggedSurfaces.has(rootEl))) return;
+    if (!force) taggedSurfaces.add(rootEl);
+
+    for (const btn of rootEl.querySelectorAll('button')) {
+      setBoolDataset(btn, 'cwBtnImg', Boolean(btn.querySelector('img')));
+      const iconOnly =
+        (btn.children.length === 1 && btn.firstElementChild.classList.contains('iconContainer')) ||
+        (Boolean(btn.querySelector('svg')) && !hasNonSvgText(btn));
+      setBoolDataset(btn, 'cwBtnIconOnly', iconOnly);
     }
-    const btn = ensureQuickJumpBtn();
-    if (btn) {
-      btn.hidden = false;
-      const occluded = container.querySelector('.fade > div') ? 'true' : 'false';
-      if (btn.dataset.cwOccluded !== occluded) btn.dataset.cwOccluded = occluded;
+
+    const dialogs = [];
+    if (rootEl.matches('.dialogContainer, [role="dialog"], [data-cw-modal-card="true"]')) dialogs.push(rootEl);
+    for (const dlg of rootEl.querySelectorAll('.dialogContainer, [role="dialog"], [data-cw-modal-card="true"]')) dialogs.push(dlg);
+    for (const dlg of dialogs) {
+      for (const child of dlg.children) {
+        if (child.tagName !== 'DIV') continue;
+        setBoolDataset(child, 'cwTablistHost', Boolean(child.querySelector(':scope > [role="tablist"]')));
+        if (child === dlg.lastElementChild && child.querySelector('button')) {
+          setDataset(child, 'cwFooterHost', 'true');
+        }
+      }
     }
+
+    for (const btn of rootEl.querySelectorAll('div > button._showDescription')) {
+      if (btn.parentElement) setDataset(btn.parentElement, 'cwDescRow', 'true');
+    }
+
+    for (const org of rootEl.querySelectorAll('.roomMemberTable__orgNameText')) {
+      setDataset(org, 'cwEmptyOrg', org.querySelector(':scope > span:not(:empty)') ? '' : 'true');
+    }
+
+    for (const li of rootEl.querySelectorAll('li')) {
+      setBoolDataset(li, 'cwHasControl', Boolean(li.querySelector(':scope > button, :scope > a, :scope > [role="button"]')));
+      if (li.querySelector('[href="#icon_delete"]')) setDataset(li, 'cwDangerItem', 'true');
+    }
+
+    for (const item of rootEl.querySelectorAll('li > button, li > a, [role="menuitem"]')) {
+      if (item.querySelector('[href="#icon_delete"]')) setDataset(item, 'cwDangerItem', 'true');
+    }
+
+    tagOverdueTasks(rootEl);
   }
 
-  function scheduleQuickJumpCheck() {
-    if (!quickJumpRaf) {
-      quickJumpRaf = requestAnimationFrame(syncQuickJump);
-    }
+  function tagPortalCards(el) {
+    const menuCard = el.querySelector(':scope > div > div > ul > li > button')?.closest('ul')?.parentElement;
+    if (menuCard) setDataset(menuCard, 'cwPortalCard', 'menu');
+    const btnCard = el.querySelector(':scope > div > div > div > div > button')?.parentElement?.parentElement?.parentElement;
+    if (btnCard) setDataset(btnCard, 'cwPortalCard', 'buttons');
   }
 
-  // 6. Modal Overlay Suppression (data-cw-modal keeps floating pills behind legacy modals)
   function isVisibleElement(el) {
     return Boolean(el && el.style.display !== 'none');
   }
@@ -434,10 +492,88 @@
   function watchModalVisibility(el) {
     if (!el || observedContainers.has(el)) return;
     observedContainers.add(el);
-    new MutationObserver(syncModalOverlayState).observe(el, {
-      attributes: true,
-      attributeFilter: ['style', 'class'],
-    });
+    new MutationObserver(() => {
+      if (isVisibleElement(el)) tagSurfaceInternals(el, true);
+      syncModalOverlayState();
+    }).observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
+  }
+
+  function tagBodyPortal(el) {
+    if (!el || el.nodeType !== 1 || el.id === 'root' || el.tagName !== 'DIV') return;
+    const portalType = el.querySelector('[role="menu"]')
+      ? 'menu'
+      : el.querySelector('[data-testid="profile-popup_user-name"]')
+        ? 'profile'
+        : '';
+    setDataset(el, 'cwPortal', portalType);
+    tagPortalCards(el);
+    tagSurfaceInternals(el);
+  }
+
+  function tagWrapperPortal(el) {
+    if (
+      !el ||
+      el.nodeType !== 1 ||
+      el.tagName !== 'DIV' ||
+      el.id === '_globalHeader' ||
+      el.id === '_content' ||
+      el.id === 'RootModalsEntryPoint'
+    ) {
+      return false;
+    }
+    if (el.classList.contains('_cwDGBase') || el.classList.contains('_cwFWBase')) {
+      watchModalVisibility(el);
+      if (isVisibleElement(el)) {
+        tagSurfaceInternals(el, true);
+        return true;
+      }
+      return false;
+    }
+
+    const portalType = el.querySelector('[role="menu"]')
+      ? 'menu'
+      : el.querySelector('[data-testid="profile-popup_user-name"]')
+        ? 'profile'
+        : '';
+    setDataset(el, 'cwPortal', portalType);
+
+    if (el.querySelector('[data-testid="backdrop"]')) {
+      const card = el.querySelector('[role="presentation"] > div > div');
+      if (card && !card.querySelector(':scope > .dialogContainer, :scope > [role="dialog"]')) {
+        setDataset(card, 'cwModalCard', 'true');
+      }
+      tagSurfaceInternals(card || el);
+      return true;
+    }
+
+    if (el.querySelector('[role="dialog"], .dialogContainer, ._cwFWBase')) {
+      tagSurfaceInternals(el);
+      return true;
+    }
+
+    if (el.querySelector('._cheatsheetKeyCommand')) {
+      setDataset(el, 'cwCheatsheet', 'true');
+      tagSurfaceInternals(el);
+      return true;
+    }
+
+    tagPortalCards(el);
+    tagSurfaceInternals(el);
+    return false;
+  }
+
+  function tagContentPortal(el) {
+    if (!el || el.nodeType !== 1 || el.tagName !== 'DIV' || el.id === '_sideContent' || el.id === '_mainContent') return;
+    if (el.id === '_fileWindow') {
+      watchModalVisibility(el);
+      if (isVisibleElement(el)) tagSurfaceInternals(el, true);
+      return;
+    }
+    if (el.querySelector('[data-testid="backdrop"]')) {
+      const card = el.querySelector('[role="presentation"] > div > div');
+      if (card) setDataset(card, 'cwModalCard', 'true');
+      tagSurfaceInternals(card || el);
+    }
   }
 
   function syncModalOverlayState() {
@@ -473,7 +609,10 @@
           }
           continue;
         }
-        if (child.querySelector('[data-testid="backdrop"], [role="dialog"], .dialogContainer, ._cwFWBase')) {
+        if (
+          child.dataset.cwCheatsheet === 'true' ||
+          child.querySelector('[data-testid="backdrop"], [role="dialog"], .dialogContainer, ._cwFWBase, ._cheatsheetKeyCommand')
+        ) {
           modalOpen = true;
           break;
         }
@@ -499,8 +638,243 @@
       }
     }
 
-    const val = modalOpen ? 'true' : 'false';
-    if (rootEl.dataset.cwModal !== val) rootEl.dataset.cwModal = val;
+    setBoolDataset(rootEl, 'cwModal', modalOpen);
+  }
+
+  function scanInitialSurfaces() {
+    if (document.body) {
+      for (const child of document.body.children) tagBodyPortal(child);
+    }
+    const wrapper = document.getElementById('_wrapper');
+    if (wrapper) {
+      for (const child of wrapper.children) tagWrapperPortal(child);
+    }
+    const modalEntry = document.getElementById('RootModalsEntryPoint');
+    if (modalEntry) {
+      for (const child of modalEntry.children) tagSurfaceInternals(child);
+    }
+    const content = document.getElementById('_content');
+    if (content) {
+      for (const child of content.children) tagContentPortal(child);
+    }
+    syncModalOverlayState();
+  }
+
+  // 5. Room List, Filter, Header, Composer & Right-Rail Shallow Taggers (zero subtree:true)
+  function tagRoomTab(li) {
+    if (!li || li.nodeType !== 1 || li.tagName !== 'LI') return false;
+    const hasPin = Boolean(li.querySelector('[href="#icon_pin"]'));
+    const isUnpinnedHint = Boolean(li.querySelector('._showDescription [href="#icon_pin"]'));
+    const isPinned = hasPin && !isUnpinnedHint;
+    setDataset(li, 'cwPinned', isPinned ? 'true' : '');
+    setDataset(li, 'cwMuted', li.querySelector('use[href="#icon_mute"]') ? 'true' : '');
+    setDataset(li, 'cwUnread', li.querySelector('._unreadBadge') ? 'true' : '');
+    return isPinned;
+  }
+
+  function syncRoomListTabs(ul) {
+    if (!ul || ul.nodeType !== 1) return;
+    const prev = ul.previousElementSibling;
+    if (prev && prev.tagName === 'DIV' && prev.children.length === 0) {
+      setDataset(prev, 'cwCatLabel', 'true');
+    }
+    const tabs = [...ul.children].filter((c) => c.tagName === 'LI' && c.getAttribute('role') === 'tab');
+    const pinStates = tabs.map((li) => tagRoomTab(li));
+    for (let i = 0; i < tabs.length; i++) {
+      const isLastPin = pinStates[i] && i + 1 < tabs.length && !pinStates[i + 1];
+      setDataset(tabs[i], 'cwPinLast', isLastPin ? 'true' : '');
+    }
+  }
+
+  function syncRoomListArea() {
+    const area = document.getElementById('_roomListArea');
+    if (!area) return;
+
+    for (const btn of area.querySelectorAll('div[style*="border-bottom"] button')) {
+      setBoolDataset(btn, 'cwBtnSvg', Boolean(btn.querySelector('svg')));
+    }
+
+    const roomList = document.getElementById('RoomList');
+    if (roomList) {
+      observeOnce(roomList, syncRoomListArea, { childList: true });
+      for (const btn of roomList.querySelectorAll('button')) {
+        if (btn.querySelector('[href="#icon_plus"]')) setDataset(btn, 'cwPlusBtn', 'true');
+      }
+      for (const child of roomList.children) {
+        if (child.tagName === 'DIV') {
+          observeOnce(child, syncRoomListArea, { childList: true });
+        }
+      }
+    }
+
+    for (const ul of area.querySelectorAll('ul[role="tablist"]')) {
+      syncRoomListTabs(ul);
+      observeOnce(ul, () => syncRoomListTabs(ul), { childList: true });
+    }
+  }
+
+  function syncFadePopover(fadeEl) {
+    if (!fadeEl || fadeEl.nodeType !== 1) return;
+    if (fadeEl.parentElement) setDataset(fadeEl.parentElement, 'cwFadeHost', 'true');
+    for (const row of fadeEl.querySelectorAll('div')) {
+      if (row.querySelector(':scope > label') && row.querySelector('input[type="checkbox"]')) {
+        setDataset(row, 'cwCheckRow', 'true');
+      }
+    }
+  }
+
+  function syncHeaderChrome() {
+    const rightGroup = document.querySelector('#_globalHeader > div > div:nth-child(3)');
+    if (!rightGroup) return;
+    for (const child of rightGroup.children) {
+      if (child.tagName !== 'DIV') continue;
+      const shouldHide = Boolean(
+        child.querySelector(
+          '[data-testid="global-header_help-center_button"], [href="#icon_hint"], [data-testid="global-header_related-services"], [href="#icon_menuPlatform"]'
+        )
+      );
+      setDataset(child, 'cwHide', shouldHide ? 'true' : '');
+    }
+  }
+
+  let externalSyncQueued = false;
+
+  function syncExternalWarning() {
+    externalSyncQueued = false;
+    const sendArea = document.getElementById('_chatSendArea');
+    if (!sendArea) return;
+    const roomHeader = document.getElementById('_roomHeader');
+    const selector = '[href*="externalUser"], [aria-label*="組織外"], [data-tooltip*="組織外"]';
+    const hasExternal = Boolean(sendArea.querySelector(selector) || roomHeader?.querySelector(selector));
+    setDataset(sendArea, 'cwExternal', hasExternal ? 'true' : '');
+
+    const sendBtn = sendArea.querySelector('[data-testid="timeline_send-message-button"]');
+    const splitWrap = sendBtn?.parentElement;
+    if (splitWrap) {
+      const btnCount = [...splitWrap.children].filter((c) => c.tagName === 'BUTTON').length;
+      setDataset(splitWrap, 'cwSplitSend', btnCount >= 2 ? 'true' : '');
+    }
+  }
+
+  function scheduleExternalSync() {
+    if (!externalSyncQueued) {
+      externalSyncQueued = true;
+      queueMicrotask(syncExternalWarning);
+    }
+  }
+
+  function syncRightRail() {
+    const mainEl = document.getElementById('_mainContent');
+    const roomInfo = mainEl?.querySelector('.roomMainContent__roomInfo');
+    if (!roomInfo) return;
+    setDataset(roomInfo, 'cwHasSub', roomInfo.querySelector('#_subContent') ? 'true' : '');
+  }
+
+  function syncSubContentArea() {
+    const subArea = document.getElementById('_subContentAreaContent');
+    if (subArea) {
+      for (const child of subArea.children) {
+        if (
+          child.tagName === 'DIV' &&
+          child.id !== '_subRoomInfoArea' &&
+          child.id !== '_roomTask' &&
+          child.id !== '_subAiArea' &&
+          child.id !== '_subJoinRequestArea'
+        ) {
+          setDataset(child, 'cwSubAction', child.querySelector('button, a') ? 'true' : '');
+        }
+      }
+    }
+
+    const roomTask = document.getElementById('_roomTask');
+    if (!roomTask) return;
+    for (const el of roomTask.querySelectorAll(':scope > div, :scope > div > div, :scope > div > div > div, ul')) {
+      observeOnce(el, syncSubContentArea, { childList: true });
+    }
+    for (const task of roomTask.querySelectorAll('._taskList')) {
+      const listWrap = task.closest('ul') || task.parentElement;
+      if (listWrap) {
+        setDataset(listWrap, 'cwTaskListWrap', 'true');
+        observeOnce(listWrap, syncSubContentArea, { childList: true });
+      }
+      const dueTime = task.querySelector('time[data-same-day-or-expired="true"]');
+      const isOverdue = Boolean(
+        task.querySelector('.taskDateLimit__dueDate--limitOver, .taskDateLimit__dueTime--limitOver') ||
+          (dueTime && /期限切れ|Overdue/i.test(dueTime.parentElement?.textContent || ''))
+      );
+      setDataset(task, 'cwOverdue', isOverdue ? 'true' : '');
+
+      for (const btn of task.querySelectorAll('button')) {
+        if (!btn.querySelector('svg, img')) setDataset(btn, 'cwBtnComplete', 'true');
+      }
+      for (const child of task.children) {
+        if (child.tagName !== 'DIV') continue;
+        if (child.querySelector('time')) {
+          setDataset(child, 'cwTaskDue', 'true');
+          for (const sub of child.children) {
+            if (sub.tagName === 'DIV' && sub.querySelector(':scope > time')) {
+              setDataset(sub, 'cwTaskDueInner', 'true');
+            }
+          }
+        }
+        if (child === task.lastElementChild && child.querySelector('button')) {
+          setDataset(child, 'cwTaskActions', 'true');
+        }
+      }
+    }
+  }
+
+  // 6. Discoverable Quick-Jump Trigger in Sidebar (#cw-quick-jump-trigger)
+  let quickJumpBtn = null;
+  let quickJumpRaf = 0;
+
+  function ensureQuickJumpBtn() {
+    if (quickJumpBtn || !document.body) return quickJumpBtn;
+    const btn = document.createElement('button');
+    btn.id = 'cw-quick-jump-trigger';
+    btn.type = 'button';
+    const shortcut = /Mac|iPhone|iPad/i.test(navigator.platform || '') ? '⌘K' : 'Ctrl K';
+    btn.setAttribute('aria-label', `${shortcut} でチャットルームを素早く検索・切替`);
+    btn.title = `チャット名で即座に移動 (${shortcut})`;
+
+    const label = document.createElement('span');
+    label.className = 'cw-quick-jump__label';
+    label.textContent = 'チャットを素早く切替';
+
+    const kbd = document.createElement('kbd');
+    kbd.className = 'cw-quick-jump__kbd';
+    kbd.textContent = shortcut;
+
+    btn.append(label, kbd);
+    btn.addEventListener('click', togglePalette);
+    getOverlayHost().appendChild(btn);
+    quickJumpBtn = btn;
+    return btn;
+  }
+
+  function syncQuickJump() {
+    quickJumpRaf = 0;
+    const container = document.getElementById('_roomListContainer');
+    const sideEl = document.getElementById('_sideContent');
+    const isZen = document.documentElement?.dataset?.cwZen === 'true';
+    const isFadeOpen = Boolean(container?.querySelector('.fade > div'));
+    if (sideEl) setDataset(sideEl, 'cwFadeOpen', isFadeOpen ? 'true' : '');
+
+    if (!container || isZen) {
+      if (quickJumpBtn) quickJumpBtn.hidden = true;
+      return;
+    }
+    const btn = ensureQuickJumpBtn();
+    if (btn) {
+      btn.hidden = false;
+      setBoolDataset(btn, 'cwOccluded', isFadeOpen);
+    }
+  }
+
+  function scheduleQuickJumpCheck() {
+    if (!quickJumpRaf) {
+      quickJumpRaf = requestAnimationFrame(syncQuickJump);
+    }
   }
 
   // 7. Draggable Sidebar / Right-Rail Resizers & Right-Rail Collapse Toggle
@@ -563,7 +937,7 @@
     }
 
     const mainEl = document.getElementById('_mainContent');
-    const railEl = mainEl?.querySelector('.roomMainContent__roomInfo:has(#_subContent)');
+    const railEl = mainEl?.querySelector('.roomMainContent__roomInfo[data-cw-has-sub="true"]');
     if (mainEl && railEl && !document.getElementById('cw-rail-resizer')) {
       const handle = document.createElement('div');
       handle.id = 'cw-rail-resizer';
@@ -640,9 +1014,35 @@
   }
 
   function attachScopedObservers() {
+    if (
+      document.body &&
+      observeOnce(
+        document.body,
+        (mutations) => {
+          for (const mutation of mutations) {
+            for (const node of mutation.addedNodes) tagBodyPortal(node);
+          }
+        },
+        { childList: true }
+      )
+    ) {
+      for (const child of document.body.children) tagBodyPortal(child);
+    }
+
     const rootEl = document.getElementById('root');
     if (rootEl) {
-      observeOnce(rootEl, syncOverlayHosts, { childList: true });
+      observeOnce(
+        rootEl,
+        (mutations) => {
+          syncOverlayHosts();
+          for (const mutation of mutations) {
+            for (const node of mutation.addedNodes) {
+              if (node.nodeType === 1 && node.id !== '_wrapper') tagSurfaceInternals(node);
+            }
+          }
+        },
+        { childList: true }
+      );
     }
 
     const wrapperEl = document.getElementById('_wrapper');
@@ -660,17 +1060,14 @@
               if (node.nodeType !== 1) continue;
               if (node.id === '_content' || node.id === '_globalHeader' || node.id === 'RootModalsEntryPoint') {
                 structureChanged = true;
-              } else {
-                modalChanged = true;
-                if (node.classList.contains('_cwDGBase') || node.classList.contains('_cwFWBase')) {
-                  watchModalVisibility(node);
-                }
               }
+              if (tagWrapperPortal(node)) modalChanged = true;
             }
           }
           if (structureChanged) {
             attachScopedObservers();
             syncOverlayHosts();
+            syncRightRail();
             mountResizers();
           }
           if (modalChanged || structureChanged) syncModalOverlayState();
@@ -678,39 +1075,79 @@
         { childList: true }
       )
     ) {
-      for (const child of wrapperEl.children) {
-        if (child.classList.contains('_cwDGBase') || child.classList.contains('_cwFWBase')) {
-          watchModalVisibility(child);
-        }
-      }
+      for (const child of wrapperEl.children) tagWrapperPortal(child);
       syncModalOverlayState();
     }
 
     const modalEntry = document.getElementById('RootModalsEntryPoint');
-    if (modalEntry) {
-      observeOnce(modalEntry, syncModalOverlayState, { childList: true }) && syncModalOverlayState();
+    if (
+      modalEntry &&
+      observeOnce(
+        modalEntry,
+        (mutations) => {
+          for (const mutation of mutations) {
+            for (const node of mutation.addedNodes) tagSurfaceInternals(node);
+          }
+          syncModalOverlayState();
+        },
+        { childList: true }
+      )
+    ) {
+      for (const child of modalEntry.children) tagSurfaceInternals(child);
+      syncModalOverlayState();
     }
 
     const contentEl = document.getElementById('_content');
-    if (contentEl) {
+    if (
+      contentEl &&
       observeOnce(
         contentEl,
         (mutations) => {
           let added = false;
           for (const mutation of mutations) {
             for (const node of mutation.addedNodes) {
-              if (node.nodeType === 1 && node.id === '_fileWindow') watchModalVisibility(node);
+              tagContentPortal(node);
               added = true;
             }
           }
           if (added) {
             attachScopedObservers();
+            syncRightRail();
             mountResizers();
           }
           syncModalOverlayState();
         },
         { childList: true }
-      ) && syncModalOverlayState();
+      )
+    ) {
+      for (const child of contentEl.children) tagContentPortal(child);
+      syncModalOverlayState();
+    }
+
+    const globalHeader = document.getElementById('_globalHeader');
+    if (globalHeader) {
+      observeOnce(
+        globalHeader,
+        () => {
+          syncHeaderChrome();
+          scheduleExternalSync();
+          attachScopedObservers();
+        },
+        { childList: true }
+      ) && syncHeaderChrome();
+    }
+
+    const headerSearch = document.getElementById('_headerSearch');
+    if (headerSearch) {
+      observeOnce(
+        headerSearch,
+        (mutations) => {
+          for (const mutation of mutations) {
+            for (const node of mutation.addedNodes) tagSurfaceInternals(node);
+          }
+        },
+        { childList: true }
+      ) && tagSurfaceInternals(headerSearch);
     }
 
     const sideEl = document.getElementById('_sideContent');
@@ -738,7 +1175,26 @@
 
       const fadeEl = roomListContainer.querySelector('.fade');
       if (fadeEl) {
-        observeOnce(fadeEl, scheduleQuickJumpCheck, { childList: true });
+        observeOnce(
+          fadeEl,
+          (mutations) => {
+            for (const mutation of mutations) {
+              for (const node of mutation.addedNodes) tagSurfaceInternals(node);
+            }
+            syncFadePopover(fadeEl);
+            scheduleQuickJumpCheck();
+          },
+          { childList: true }
+        ) && (syncFadePopover(fadeEl), tagSurfaceInternals(fadeEl));
+      }
+    }
+
+    const roomListArea = document.getElementById('_roomListArea');
+    if (roomListArea) {
+      observeOnce(roomListArea, syncRoomListArea, { childList: true }) && syncRoomListArea();
+      const firstWrapper = roomListArea.firstElementChild;
+      if (firstWrapper) {
+        observeOnce(firstWrapper, syncRoomListArea, { childList: true });
       }
     }
 
@@ -748,6 +1204,7 @@
         mainEl,
         () => {
           attachScopedObservers();
+          syncRightRail();
           mountResizers();
           scheduleExternalSync();
         },
@@ -800,18 +1257,76 @@
       observeOnce(
         roomInfo,
         () => {
+          syncRightRail();
           attachScopedObservers();
           mountResizers();
         },
         { childList: true }
-      );
+      ) && syncRightRail();
+    }
+
+    const subContent = document.getElementById('_subContent');
+    if (subContent) {
+      observeOnce(subContent, () => {
+        attachScopedObservers();
+        syncSubContentArea();
+      }, { childList: true });
+    }
+
+    const subContentArea = document.getElementById('_subContentArea');
+    if (subContentArea) {
+      observeOnce(subContentArea, () => {
+        attachScopedObservers();
+        syncSubContentArea();
+      }, { childList: true });
+    }
+
+    const subArea = document.getElementById('_subContentAreaContent');
+    if (subArea) {
+      observeOnce(
+        subArea,
+        () => {
+          syncSubContentArea();
+          attachScopedObservers();
+        },
+        { childList: true }
+      ) && syncSubContentArea();
+    }
+
+    const roomTask = document.getElementById('_roomTask');
+    if (roomTask) {
+      observeOnce(
+        roomTask,
+        () => {
+          syncSubContentArea();
+          attachScopedObservers();
+        },
+        { childList: true }
+      ) && syncSubContentArea();
+    }
+
+    const roomTaskHeader = document.getElementById('_roomTaskHeader');
+    if (roomTaskHeader) {
+      observeOnce(
+        roomTaskHeader,
+        (mutations) => {
+          for (const mutation of mutations) {
+            for (const node of mutation.addedNodes) tagSurfaceInternals(node);
+          }
+        },
+        { childList: true }
+      ) && tagSurfaceInternals(roomTaskHeader);
     }
   }
 
   function init() {
     syncOverlayHosts();
+    syncHeaderChrome();
     syncExternalWarning();
-    syncModalOverlayState();
+    syncRoomListArea();
+    syncRightRail();
+    syncSubContentArea();
+    scanInitialSurfaces();
     syncQuickJump();
     mountResizers();
     attachScopedObservers();
@@ -840,6 +1355,10 @@
         const bootObserver = new MutationObserver(() => {
           attachScopedObservers();
           if (isAppMounted()) {
+            syncHeaderChrome();
+            syncRoomListArea();
+            syncRightRail();
+            syncSubContentArea();
             mountResizers();
             syncQuickJump();
             syncExternalWarning();
@@ -862,8 +1381,40 @@
   let palette = null;
   let searchInput = null;
   let listEl = null;
+  let paletteIndicator = null;
   let entries = [];
   let selectedIdx = 0;
+
+  function syncPaletteIndicator(immediate = false) {
+    if (!paletteIndicator || !listEl) return;
+    const active = listEl.querySelector('.cw-palette__item[aria-selected="true"]');
+    if (!active) {
+      paletteIndicator.style.opacity = '0';
+      return;
+    }
+    if (immediate) paletteIndicator.dataset.cwSnap = 'true';
+    paletteIndicator.style.transform = `translateY(${active.offsetTop}px)`;
+    paletteIndicator.style.height = `${active.offsetHeight}px`;
+    paletteIndicator.style.opacity = '1';
+    if (immediate) {
+      requestAnimationFrame(() => {
+        if (paletteIndicator) delete paletteIndicator.dataset.cwSnap;
+      });
+    }
+  }
+
+  function setPaletteActiveIndex(nextIdx, scrollIntoView = false) {
+    if (!listEl) return;
+    const opts = [...listEl.querySelectorAll('.cw-palette__item')];
+    if (!opts.length) return;
+    selectedIdx = Math.max(0, Math.min(nextIdx, opts.length - 1));
+    opts.forEach((el, i) => {
+      const active = i === selectedIdx;
+      el.setAttribute('aria-selected', String(active));
+      if (active && scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+    });
+    syncPaletteIndicator(false);
+  }
 
   function collectRooms() {
     return [...document.querySelectorAll('#_roomListArea li[role="tab"]')].map((el) => {
@@ -884,7 +1435,12 @@
     if (!listEl) return;
     const q = query.trim().toLowerCase();
     const filtered = q ? entries.filter((item) => item.name.toLowerCase().includes(q)) : entries;
-    listEl.replaceChildren();
+    if (!paletteIndicator) {
+      paletteIndicator = document.createElement('div');
+      paletteIndicator.className = 'cw-palette__indicator';
+      paletteIndicator.setAttribute('aria-hidden', 'true');
+    }
+    listEl.replaceChildren(paletteIndicator);
 
     if (!filtered.length) {
       const empty = document.createElement('li');
@@ -892,6 +1448,7 @@
       empty.textContent = '該当するチャットがありません';
       listEl.appendChild(empty);
       selectedIdx = -1;
+      syncPaletteIndicator(true);
       return;
     }
 
@@ -926,6 +1483,10 @@
         li.appendChild(cur);
       }
 
+      li.addEventListener('pointerenter', () => {
+        if (selectedIdx !== idx) setPaletteActiveIndex(idx, false);
+      });
+
       li.addEventListener('click', () => {
         item.el.click();
         palette.close();
@@ -935,17 +1496,14 @@
 
       listEl.appendChild(li);
     });
+    syncPaletteIndicator(true);
   }
 
   function movePaletteSelection(delta) {
     const opts = [...listEl.querySelectorAll('.cw-palette__item')];
     if (!opts.length) return;
-    selectedIdx = (selectedIdx + delta + opts.length) % opts.length;
-    opts.forEach((el, i) => {
-      const active = i === selectedIdx;
-      el.setAttribute('aria-selected', String(active));
-      if (active) el.scrollIntoView({ block: 'nearest' });
-    });
+    const nextIdx = (selectedIdx + delta + opts.length) % opts.length;
+    setPaletteActiveIndex(nextIdx, true);
   }
 
   function ensurePalette() {
@@ -1012,6 +1570,7 @@
     searchInput.value = '';
     renderPaletteList('');
     dlg.showModal();
+    syncPaletteIndicator(true);
     searchInput.focus();
   }
 

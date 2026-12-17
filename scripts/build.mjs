@@ -13,6 +13,7 @@ const JS_FILES = [
   'content/font-loader.js',
   'content/settings.js',
   'content/ux.js',
+  'content/fx.js',
   'popup/popup.js',
 ];
 
@@ -24,10 +25,41 @@ const CSS_FILES = [
 
 const REQUIRED_MODERN_CSS_TOKENS = [
   'row-rule:',
-  'scroll-state(',
+  'scroll(self)',
   'anchor-name:',
   'cw-live-arrive',
 ];
+
+function checkPerfGuardrails() {
+  const css = fs.readFileSync(path.join(SRC_DIR, 'styles/modern.css'), 'utf8');
+  const hasCount = (css.match(/:has\(/g) || []).length;
+  if (hasCount > 5) {
+    throw new Error(`Perf guardrail: modern.css has ${hasCount} :has() selectors (budget <= 5)`);
+  }
+  const forbiddenHasTarget = /(?:^|[\s,{])(?:body|:root|#root|#_wrapper|#_content|#_mainContent|#_timeLine|#_sideContent|#_roomListArea|#_roomTask)\b|:where\(\*/;
+  css.split('\n').forEach((line, idx) => {
+    if (line.includes(':has(') && forbiddenHasTarget.test(line)) {
+      throw new Error(`Perf guardrail: forbidden hot/ancestor :has() on modern.css:${idx + 1}: ${line.trim()}`);
+    }
+  });
+
+  for (const relPath of CSS_FILES) {
+    const fileCss = fs.readFileSync(path.join(SRC_DIR, relPath), 'utf8');
+    if (/\bletter-spacing\s*:/i.test(fileCss)) {
+      throw new Error(`Style guardrail: ${relPath} must not use letter-spacing`);
+    }
+  }
+
+  const ux = fs.readFileSync(path.join(SRC_DIR, 'content/ux.js'), 'utf8');
+  const uxCode = ux.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  const subtreeCount = (uxCode.match(/subtree\s*:\s*true/g) || []).length;
+  if (subtreeCount > 1) {
+    throw new Error(`Perf guardrail: ux.js has ${subtreeCount} subtree:true observers (budget <= 1 for bootObserver)`);
+  }
+  if (/getComputedStyle\s*\(/.test(uxCode)) {
+    throw new Error('Perf guardrail: ux.js must not call getComputedStyle()');
+  }
+}
 
 function minifyHtml(html) {
   return html
@@ -76,6 +108,7 @@ function packZip(version) {
 }
 
 async function main() {
+  checkPerfGuardrails();
   fs.rmSync(DIST_DIR, { recursive: true, force: true });
   fs.mkdirSync(DIST_DIR, { recursive: true });
 

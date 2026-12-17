@@ -32,7 +32,7 @@
   "content_scripts": [
     {
       "matches": ["https://www.chatwork.com/*", "https://kc.chatwork.com/*"],
-      "js": ["content/font-loader.js", "content/settings.js", "content/ux.js"],
+      "js": ["content/font-loader.js", "content/settings.js", "content/ux.js", "content/fx.js"],
       "css": ["styles/modern.css"],
       "run_at": "document_start"
     }

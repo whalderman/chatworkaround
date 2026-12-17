@@ -11,11 +11,23 @@
     zen: false,
     hideChatworkLive: false,
     calmEmoticons: false,
+    visualEffects: true,
+    washiTexture: true,
+    washiIntensity: 55,
     fontPreset: 'system',
     customFont: '',
     fontSize: 14.5,
     lineHeight: 1.65,
     measure: 48,
+    customColors: null,
+    bentoGap: 10,
+  };
+
+  const DEFAULT_CUSTOM_COLORS = {
+    text: '#e6e4df',
+    bg: '#16181d',
+    primary: '#e04f33',
+    accent: '#2ea88a',
   };
 
   const LAYOUT_PRESETS = {
@@ -82,6 +94,37 @@
       )
       .join(', ');
 
+  const sanitizeHex = (val, fallback) => {
+    const s = String(val || '').trim();
+    return /^#[0-9a-f]{6}$/i.test(s) ? s.toLowerCase() : fallback;
+  };
+
+  const hexToOklch = (hex) => {
+    const toLin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    const r = toLin(parseInt(hex.slice(1, 3), 16) / 255);
+    const g = toLin(parseInt(hex.slice(3, 5), 16) / 255);
+    const b = toLin(parseInt(hex.slice(5, 7), 16) / 255);
+
+    const l_ = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m_ = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s_ = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+
+    const l = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+    const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+    const bLab = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+
+    const c = Math.hypot(a, bLab);
+    let h = (Math.atan2(bLab, a) * 180) / Math.PI;
+    if (h < 0) h += 360;
+    if (h >= 360) h -= 360;
+    return { l, c, h };
+  };
+
+  const hueDist = (a, b) => {
+    const d = Math.abs((((a - b) % 360) + 360) % 360);
+    return d > 180 ? 360 - d : d;
+  };
+
   let hasApplied = false;
   let lastVisualKey = '';
   let lastLayoutOrder = DEFAULTS.layoutOrder;
@@ -132,6 +175,12 @@
       root.dataset.cwZen = String(Boolean(settings.zen));
       root.dataset.cwHideLive = String(Boolean(settings.hideChatworkLive));
       root.dataset.cwCalmEmoticons = String(Boolean(settings.calmEmoticons));
+      root.dataset.cwFx = String(Boolean(settings.visualEffects));
+      root.dataset.cwWashi = String(Boolean(settings.washiTexture));
+      const washiAmt = Number.isFinite(Number(settings.washiIntensity))
+        ? Math.min(100, Math.max(0, Math.round(Number(settings.washiIntensity))))
+        : DEFAULTS.washiIntensity;
+      root.dataset.cwWashiIntensity = String(washiAmt);
       root.dataset.cwFont = settings.fontPreset;
 
       root.style.setProperty('--cw-side-w', `${sideW}px`);
@@ -141,6 +190,58 @@
       root.style.setProperty('--cw-reading-leading', `${Number(settings.lineHeight) || DEFAULTS.lineHeight}`);
       const m = normalizeMeasure(settings.measure);
       root.style.setProperty('--cw-reading-measure', m >= 66 ? '100%' : `${m}ic`);
+
+      const rawGap = settings.bentoGap;
+      const bentoGap =
+        rawGap !== null && rawGap !== '' && Number.isFinite(Number(rawGap))
+          ? Math.min(10, Math.max(0, Math.round(Number(rawGap))))
+          : DEFAULTS.bentoGap;
+      root.dataset.cwBentoGap = String(bentoGap);
+      root.style.setProperty('--cw-gap-bento', `${bentoGap}px`);
+
+      if (settings.theme === 'custom') {
+        const rawColors =
+          settings.customColors && typeof settings.customColors === 'object' ? settings.customColors : {};
+        const text = sanitizeHex(rawColors.text, DEFAULT_CUSTOM_COLORS.text);
+        const bg = sanitizeHex(rawColors.bg, DEFAULT_CUSTOM_COLORS.bg);
+        const primary = sanitizeHex(rawColors.primary, DEFAULT_CUSTOM_COLORS.primary);
+        const accent = sanitizeHex(rawColors.accent, DEFAULT_CUSTOM_COLORS.accent);
+
+        const bgLch = hexToOklch(bg);
+        const priLch = hexToOklch(primary);
+        const isDark = bgLch.l < 0.56;
+
+        root.dataset.cwCustomPolarity = isDark ? 'dark' : 'light';
+        root.dataset.cwCustomPrimary = primary;
+        root.style.setProperty('--cw-custom-text', text);
+        root.style.setProperty('--cw-custom-bg', bg);
+        root.style.setProperty('--cw-custom-primary', primary);
+        root.style.setProperty('--cw-custom-accent', accent);
+
+        if (priLch.c > 0.05 && hueDist(priLch.h, 74) < 32) {
+          root.style.setProperty(
+            '--cw-custom-warning',
+            `oklch(${isDark ? 0.78 : 0.62} 0.17 ${priLch.h < 74 ? 104 : 322})`
+          );
+        } else {
+          root.style.removeProperty('--cw-custom-warning');
+        }
+
+        if (priLch.c > 0.05 && hueDist(priLch.h, 24) < 30) {
+          root.style.setProperty('--cw-custom-danger', `oklch(${isDark ? 0.68 : 0.54} 0.21 348)`);
+        } else {
+          root.style.removeProperty('--cw-custom-danger');
+        }
+      } else {
+        delete root.dataset.cwCustomPolarity;
+        delete root.dataset.cwCustomPrimary;
+        root.style.removeProperty('--cw-custom-text');
+        root.style.removeProperty('--cw-custom-bg');
+        root.style.removeProperty('--cw-custom-primary');
+        root.style.removeProperty('--cw-custom-accent');
+        root.style.removeProperty('--cw-custom-warning');
+        root.style.removeProperty('--cw-custom-danger');
+      }
     };
 
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

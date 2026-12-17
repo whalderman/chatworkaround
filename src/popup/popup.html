@@ -78,6 +78,13 @@
             </label>
           </div>
         </div>
+        <div class="slider-row">
+          <div class="slider-row__head">
+            <label for="bentoGap" class="studio__sublabel">パネル余白・角丸</label>
+            <output id="bentoGapOut" for="bentoGap">10px</output>
+          </div>
+          <input id="bentoGap" type="range" min="0" max="10" step="1" value="10" />
+        </div>
         <div class="studio__row">
           <label for="zenToggle" class="studio__label">集中モード (Ctrl+\)</label>
           <input id="zenToggle" type="checkbox" class="studio__switch" />
@@ -90,6 +97,21 @@
           <label for="calmEmoticonsToggle" class="studio__label">動く絵文字を静止絵文字に置換</label>
           <input id="calmEmoticonsToggle" type="checkbox" class="studio__switch" />
         </div>
+        <div class="studio__row">
+          <label for="visualEffectsToggle" class="studio__label">質感とエフェクト</label>
+          <input id="visualEffectsToggle" type="checkbox" class="studio__switch" />
+        </div>
+        <div class="studio__row">
+          <label for="washiTextureToggle" class="studio__label">和紙テクスチャ</label>
+          <input id="washiTextureToggle" type="checkbox" class="studio__switch" />
+        </div>
+        <div id="washiIntensityWrap" class="slider-row">
+          <div class="slider-row__head">
+            <label for="washiIntensity" class="studio__sublabel">和紙の強さ</label>
+            <output id="washiIntensityOut" for="washiIntensity">55%</output>
+          </div>
+          <input id="washiIntensity" type="range" min="10" max="100" step="5" value="55" />
+        </div>
       </section>
 
       <section class="studio__section" aria-labelledby="theme-label">
@@ -101,6 +123,7 @@
               <i style="--swatch: #16181d"></i>
               <i style="--swatch: #f6f3ed"></i>
               <i style="--swatch: #e04f33"></i>
+              <i style="--swatch: #2ea88a"></i>
             </span>
             <span class="theme-card__name">墨と和紙</span>
             <span class="theme-card__desc">墨色 + 朱色</span>
@@ -111,6 +134,7 @@
               <i style="--swatch: #101726"></i>
               <i style="--swatch: #f4f7fb"></i>
               <i style="--swatch: #3b6fd8"></i>
+              <i style="--swatch: #2ea88a"></i>
             </span>
             <span class="theme-card__name">藍染インディゴ</span>
             <span class="theme-card__desc">深藍 + 白磁</span>
@@ -121,6 +145,7 @@
               <i style="--swatch: #141a16"></i>
               <i style="--swatch: #f4f2ec"></i>
               <i style="--swatch: #488b68"></i>
+              <i style="--swatch: #3d88db"></i>
             </span>
             <span class="theme-card__name">檜と苔</span>
             <span class="theme-card__desc">深緑 + 抹茶</span>
@@ -131,6 +156,7 @@
               <i style="--swatch: #121212"></i>
               <i style="--swatch: #f7f7f7"></i>
               <i style="--swatch: #6e6e6e"></i>
+              <i style="--swatch: #2ea88a"></i>
             </span>
             <span class="theme-card__name">モノクローム墨</span>
             <span class="theme-card__desc">無彩色 + 和紙</span>
@@ -141,6 +167,7 @@
               <i style="--swatch: #19140e"></i>
               <i style="--swatch: #f9f3e7"></i>
               <i style="--swatch: #d9822b"></i>
+              <i style="--swatch: #2ea88a"></i>
             </span>
             <span class="theme-card__name">狐琥珀</span>
             <span class="theme-card__desc">温かみのある灯り</span>
@@ -151,10 +178,58 @@
               <i style="--swatch: #11191d"></i>
               <i style="--swatch: #f3f7f8"></i>
               <i style="--swatch: #3e8e9e"></i>
+              <i style="--swatch: #c8842a"></i>
             </span>
             <span class="theme-card__name">浅葱青磁</span>
             <span class="theme-card__desc">青磁 + 鉱物グレー</span>
           </label>
+          <label class="theme-card theme-card--custom">
+            <input type="radio" name="theme" value="custom" />
+            <span class="theme-card__dots">
+              <i id="customSwatchBg" style="--swatch: #16181d"></i>
+              <i id="customSwatchText" style="--swatch: #e6e4df"></i>
+              <i id="customSwatchPrimary" style="--swatch: #e04f33"></i>
+              <i id="customSwatchAccent" style="--swatch: #2ea88a"></i>
+            </span>
+            <span class="theme-card__name">カスタム</span>
+            <span class="theme-card__desc">4色から自動生成</span>
+          </label>
+        </div>
+        <div id="customThemeWrap" class="custom-theme" hidden>
+          <div class="color-grid">
+            <label class="color-field" for="customColorText">
+              <span class="color-field__label">文字色</span>
+              <span class="color-field__control">
+                <input id="customColorText" type="color" value="#e6e4df" />
+                <span id="customColorTextHex" class="color-field__hex">#e6e4df</span>
+              </span>
+            </label>
+            <label class="color-field" for="customColorBg">
+              <span class="color-field__label">背景色</span>
+              <span class="color-field__control">
+                <input id="customColorBg" type="color" value="#16181d" />
+                <span id="customColorBgHex" class="color-field__hex">#16181d</span>
+              </span>
+            </label>
+            <label class="color-field" for="customColorPrimary">
+              <span class="color-field__label">プライマリ色</span>
+              <span class="color-field__control">
+                <input id="customColorPrimary" type="color" value="#e04f33" />
+                <span id="customColorPrimaryHex" class="color-field__hex">#e04f33</span>
+              </span>
+            </label>
+            <label class="color-field" for="customColorAccent">
+              <span class="color-field__label">アクセント色</span>
+              <span class="color-field__control">
+                <input id="customColorAccent" type="color" value="#2ea88a" />
+                <span id="customColorAccentHex" class="color-field__hex">#2ea88a</span>
+              </span>
+            </label>
+          </div>
+          <div class="custom-theme__actions">
+            <button type="button" id="seedFromPresetBtn" class="custom-theme__btn">現在のテーマから読込</button>
+            <button type="button" id="invertCustomBtn" class="custom-theme__btn">明暗反転</button>
+          </div>
         </div>
       </section>
 
