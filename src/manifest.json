@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Chatworkaround",
-  "version": "1.0.0",
-  "description": "ChatworkのUIを和モダンに刷新。ダークモード・6種テーマ＆4色カスタム、社外誤爆防止、ビデオ通話非表示、日本語フォント最適化、Ctrl+Kクイック切替に対応。",
+  "version": "1.0.1",
+  "description": "Chatworkを和モダンな配色に整える拡張機能。ダークモードやカスタムテーマ、社外チャットの誤送信防止、読みやすい日本語フォント調整に対応しています。",
   "minimum_chrome_version": "159",
   "permissions": ["storage"],
   "host_permissions": [
