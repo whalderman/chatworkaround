@@ -79,8 +79,6 @@ Japanese（日本語）
 | Permission | Type | Justification |
 |------------|------|---------------|
 | `storage` | `permissions` | ユーザーが選択したテーマ、表示モード、日本語フォント、文字サイズ、レイアウト設定を保存し、複数端末間で同期するために使用します。 |
-| `https://fonts.googleapis.com/*` | `host_permissions` | 日本語Webフォント設定のスタイル定義を取得するために使用します。 |
-| `https://fonts.gstatic.com/*` | `host_permissions` | 上記Webフォントのフォントファイル本体を安全に取得・キャッシュしてChatwork画面へ適用するために使用します。 |
 | `https://www.chatwork.com/*`, `https://kc.chatwork.com/*` | `content_scripts` | ChatworkのWebアプリ画面に対してのみ、ユーザー設定に基づくUIテーマ・フォント・補助ショートカットを適用するために使用します。 |
 
 ---
@@ -105,7 +103,7 @@ Japanese（日本語）
 | Version | Date | Changes | Status |
 |---------|------|---------|--------|
 | 1.0.0 | 2026-12-17 | Initial Chrome Web Store listing & Hero #1 asset | Rejected (Yellow Argon) |
-| 1.0.1 | 2026-12-17 | Updated `manifest.json` short description, removed font/brand keyword list and repetitive bullets, and updated Screenshot #4 | Ready to resubmit |
+| 1.0.1 | 2026-12-17 | Updated `manifest.json` short description, removed font/brand keyword list and repetitive bullets, updated Screenshot #4, polished modals/menus/search/shortcuts, and removed unneeded `host_permissions` | Ready to resubmit |
 
 ---
 

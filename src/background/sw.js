@@ -92,7 +92,7 @@ async function fetchCssEntry(cssUrl, cache, forceRefresh = false) {
   }
 
   return dedupeAsync(`css:${cssUrl}`, async () => {
-    const resp = await fetch(cssUrl);
+    const resp = await fetch(cssUrl, { credentials: 'omit' });
     if (!resp.ok) return null;
     const text = await resp.text();
     const faces = parseGoogleFontCss(text);
@@ -175,7 +175,7 @@ async function fetchSliceBytes(src, cache) {
   }
 
   return dedupeAsync(`bin:${src}`, async () => {
-    const resp = await fetch(src);
+    const resp = await fetch(src, { credentials: 'omit' });
     if (!resp.ok) return { status: resp.status, b64: null };
     await cache.put(src, resp.clone());
     const buf = await resp.arrayBuffer();
