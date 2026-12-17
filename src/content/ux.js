@@ -469,6 +469,7 @@
     for (const li of rootEl.querySelectorAll('li')) {
       setBoolDataset(li, 'cwHasControl', Boolean(li.querySelector(':scope > button, :scope > a, :scope > [role="button"]')));
       if (li.querySelector('[href="#icon_delete"]')) setDataset(li, 'cwDangerItem', 'true');
+      if (li.querySelector('[data-testid="global-header_account-menu_logout"]')) setDataset(li, 'cwMenuSep', 'true');
     }
 
     for (const item of rootEl.querySelectorAll('li > button, li > a, [role="menuitem"]')) {
@@ -495,7 +496,7 @@
     new MutationObserver(() => {
       if (isVisibleElement(el)) tagSurfaceInternals(el, true);
       syncModalOverlayState();
-    }).observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
+    }).observe(el, { attributes: true, attributeFilter: ['style', 'class', 'open'] });
   }
 
   function tagBodyPortal(el) {
@@ -581,9 +582,17 @@
     if (!rootEl) return;
 
     let modalOpen = false;
+    const modalSelector = '[data-testid="backdrop"], [role="dialog"], .dialogContainer, ._cwFWBase, ._cwDGBase, ._cheatsheetKeyCommand';
+
     const modalEntry = document.getElementById('RootModalsEntryPoint');
-    if (modalEntry && modalEntry.children.length > 0 && modalEntry.querySelector('[data-testid="backdrop"], [role="dialog"], .dialogContainer')) {
+    if (modalEntry && modalEntry.children.length > 0 && modalEntry.querySelector(modalSelector)) {
       modalOpen = true;
+    }
+
+    const fileWin = document.getElementById('_fileWindow');
+    if (!modalOpen && fileWin) {
+      watchModalVisibility(fileWin);
+      if (isVisibleElement(fileWin)) modalOpen = true;
     }
 
     const wrapper = document.getElementById('_wrapper');
@@ -609,10 +618,7 @@
           }
           continue;
         }
-        if (
-          child.dataset.cwCheatsheet === 'true' ||
-          child.querySelector('[data-testid="backdrop"], [role="dialog"], .dialogContainer, ._cwFWBase, ._cheatsheetKeyCommand')
-        ) {
+        if (child.dataset.cwCheatsheet === 'true' || child.querySelector(modalSelector)) {
           modalOpen = true;
           break;
         }
@@ -631,7 +637,25 @@
           }
           continue;
         }
-        if (child.querySelector('[data-testid="backdrop"]')) {
+        if (child.querySelector('[data-testid="backdrop"], [role="dialog"], .dialogContainer')) {
+          modalOpen = true;
+          break;
+        }
+      }
+    }
+
+    if (!modalOpen && document.body) {
+      for (const child of document.body.children) {
+        if (child.nodeType !== 1 || child.id === 'root' || child.style.display === 'none') continue;
+        if (child.tagName === 'DIALOG') {
+          watchModalVisibility(child);
+          if (child.open) {
+            modalOpen = true;
+            break;
+          }
+          continue;
+        }
+        if (child.querySelector('[data-testid="backdrop"], [role="dialog"], .dialogContainer')) {
           modalOpen = true;
           break;
         }
@@ -1022,6 +1046,7 @@
           for (const mutation of mutations) {
             for (const node of mutation.addedNodes) tagBodyPortal(node);
           }
+          syncModalOverlayState();
         },
         { childList: true }
       )
@@ -1040,6 +1065,7 @@
               if (node.nodeType === 1 && node.id !== '_wrapper') tagSurfaceInternals(node);
             }
           }
+          syncModalOverlayState();
         },
         { childList: true }
       );
@@ -1554,6 +1580,8 @@
     palette.addEventListener('click', (e) => {
       if (e.target === palette) palette.close();
     });
+    palette.addEventListener('close', syncModalOverlayState);
+    palette.addEventListener('cancel', syncModalOverlayState);
 
     document.body.appendChild(palette);
     return palette;
@@ -1563,6 +1591,7 @@
     const dlg = ensurePalette();
     if (dlg.open) {
       dlg.close();
+      syncModalOverlayState();
       return;
     }
     entries = collectRooms();
@@ -1570,6 +1599,7 @@
     searchInput.value = '';
     renderPaletteList('');
     dlg.showModal();
+    syncModalOverlayState();
     syncPaletteIndicator(true);
     searchInput.focus();
   }

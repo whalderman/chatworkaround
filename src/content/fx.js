@@ -432,12 +432,27 @@
     if (!rimRaf) rimRaf = requestAnimationFrame(drawRim);
   }
 
+  function getRimHost() {
+    return document.getElementById('_wrapper') || document.getElementById('root') || document.body;
+  }
+
+  function syncRimHost() {
+    if (!rimCanvas) return;
+    const host = getRimHost();
+    if (host && rimCanvas.parentElement !== host) {
+      host.appendChild(rimCanvas);
+    }
+  }
+
   function initRimCanvas() {
-    if (rimCanvas) return;
+    if (rimCanvas) {
+      syncRimHost();
+      return;
+    }
     rimCanvas = document.createElement('canvas');
     rimCanvas.id = 'cw-rim-canvas';
     rimCanvas.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(rimCanvas);
+    syncRimHost();
     rimCtx = rimCanvas.getContext('2d');
     resizeOverlayCanvas(rimCanvas, rimCtx);
     observeIslands();
@@ -647,8 +662,18 @@
   // -------------------------------------------------------------------------
   // 4. Lifecycle & Global Listeners (0 FPS idle, zero style recalc)
   // -------------------------------------------------------------------------
+  const RIM_SUPPRESS_SELECTOR =
+    '[role="dialog"], .dialogContainer, ._cwFWBase, ._cwFWInner, #_fileWindow, ._cwDGBase, [data-testid="backdrop"], [data-cw-modal-card], [role="menu"], [role="listbox"], [data-cw-portal], [data-cw-portal-card], #_information > div > div:nth-child(2), .tooltip, dialog[open]';
+
   function handlePointerMove(e) {
     if (!isMotionAllowed()) return;
+    if (e.target instanceof Element && e.target.closest(RIM_SUPPRESS_SELECTOR)) {
+      if (rimPointerActive) {
+        rimPointerActive = false;
+        scheduleRimDraw();
+      }
+      return;
+    }
     pointerX = e.clientX;
     pointerY = e.clientY;
     rimPointerActive = true;
@@ -667,6 +692,7 @@
   }
 
   function syncAll() {
+    syncRimHost();
     syncGrainVar();
     scheduleRectRefresh();
   }
@@ -680,8 +706,10 @@
     let mountChecks = 0;
     const mountTimer = setInterval(() => {
       mountChecks++;
+      syncRimHost();
       observeIslands();
-      if (rimRects.length >= 5 || mountChecks >= 12) clearInterval(mountTimer);
+      if (rimRects.length >= 5 && rimCanvas?.parentElement?.id === '_wrapper') clearInterval(mountTimer);
+      else if (mountChecks >= 16) clearInterval(mountTimer);
     }, 500);
 
     document.addEventListener('pointermove', handlePointerMove, { passive: true });

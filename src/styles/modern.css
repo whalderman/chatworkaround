@@ -488,7 +488,7 @@ body > div[data-cw-portal="menu"] :where(div, ul, li, p, span, button, a) {
 
 /* Ensure single-color UI icons always inherit text/control contrast across dark & light themes */
 #root :where(.iconContainer, button, a) svg,
-#_wrapper > div:not(#_globalHeader):not(#_content) .iconContainer svg,
+#root > #_wrapper > div:not(#_globalHeader):not(#_content) .iconContainer svg,
 body > div:not(#root) .iconContainer svg {
   fill: currentColor;
 }
@@ -538,7 +538,7 @@ dialog#cw-room-palette :where(kbd, input) {
 
 /* Inline style="height: calc(100% - 32px)" on #_wrapper must be overridden for full-height canvas.
    Keep #_wrapper display: block so Chatwork's 14 zero-height portal/toast mounts don't consume flex gaps. */
-#root #_wrapper {
+#root > #_wrapper {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -549,7 +549,7 @@ dialog#cw-room-palette :where(kbd, input) {
   overflow: hidden;
   background: transparent;
 
-  & > :not(#_globalHeader):not(#_content):not(button):not(.cw-resize-handle) {
+  & > :not(#_globalHeader):not(#_content):not(button):not(.cw-resize-handle):not(#cw-rim-canvas) {
     grid-column: 1;
     grid-row: 1;
     justify-self: start;
@@ -620,12 +620,13 @@ dialog#cw-room-palette :where(kbd, input) {
 
   /* Search Input — Full-Width Minimalist Bar */
   & #_headerSearch {
+    position: relative;
     flex: 1 1 268px;
     min-inline-size: 160px;
     max-inline-size: 360px;
     width: auto;
 
-    & > div {
+    & > div:first-child {
       width: 100%;
       background: var(--cw-bg-surface-subtle);
       border-width: 1px;
@@ -643,13 +644,52 @@ dialog#cw-room-palette :where(kbd, input) {
         border-color: var(--cw-accent);
         box-shadow: 0 0 0 3px var(--cw-accent-soft);
       }
+
+      & > div:first-child {
+        width: 100%;
+        padding-block: 0;
+        padding-inline-start: 38px;
+        padding-inline-end: 0;
+      }
     }
 
-    & > div > div:first-child {
-      width: 100%;
-      padding-block: 0;
-      padding-inline-start: 38px;
-      padding-inline-end: 0;
+    & > .fade > div {
+      position: absolute;
+      inset-block-start: calc(100% + 6px);
+      inset-inline: 0 auto;
+      inline-size: max(100%, 340px);
+      max-inline-size: min(440px, calc(100dvw - 24px));
+      padding: 6px;
+
+      & > ul:empty {
+        display: none;
+      }
+
+      & > div:last-child > :is(div, button) {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        inline-size: 100%;
+        block-size: auto;
+        min-block-size: 34px;
+        padding: 6px 10px;
+        border-radius: var(--cw-radius-control);
+        color: var(--cw-text-primary);
+        cursor: pointer;
+        box-shadow: none;
+        transition: background-color 120ms var(--cw-ease-snap), color 120ms var(--cw-ease-snap);
+
+        &:hover {
+          background: var(--cw-accent-soft);
+          color: var(--cw-accent);
+          box-shadow: none;
+        }
+
+        &:active {
+          transform: none;
+          background: var(--cw-accent-soft-hover);
+        }
+      }
     }
 
     & input {
@@ -737,28 +777,60 @@ dialog#cw-room-palette :where(kbd, input) {
   }
 
   & [data-testid="global-header_account-menu_menu-button"] {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
     min-width: 0;
     max-width: 210px;
+    margin-inline-start: 6px;
     padding: 4px 10px;
-    gap: 8px;
+    gap: 6px;
     color: var(--cw-text-primary);
     border-width: 1px;
     border-color: transparent;
 
-    & > div {
+    & > img {
+      margin: 0;
+      flex-shrink: 0;
+      border-radius: var(--cw-radius-control);
+      border: 1px solid var(--cw-border-subtle);
+    }
+
+    & > div:first-of-type {
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    &:hover {
-      border-color: var(--cw-border-subtle);
+    & > div:last-of-type {
+      position: static;
+      inset: auto;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: 16px;
+      block-size: 16px;
+      color: var(--cw-text-muted);
+      transition: transform 150ms var(--cw-ease-snap), color 140ms var(--cw-ease-snap);
     }
 
-    & img {
-      border-radius: var(--cw-radius-control);
-      border: 1px solid var(--cw-border-subtle);
+    &:hover,
+    &.myStatusButtonSelected {
+      background: var(--cw-hover-fill);
+      border-color: var(--cw-border-subtle);
+      color: var(--cw-text-strong);
+    }
+
+    &:active {
+      transform: none;
+      background: var(--cw-active-fill);
+    }
+
+    &.myStatusButtonSelected > div:last-of-type {
+      transform: rotate(180deg);
+      color: var(--cw-text-primary);
     }
   }
 }
@@ -3814,7 +3886,31 @@ dialog#cw-room-palette :where(kbd, input) {
     }
   }
 
-  & button:not([role="tab"]):not([aria-label="閉じる"]):not([aria-label="ヘルプを見る"]):not([aria-label="更新時点へ移動"]):not([aria-label="編集する"]):not([aria-label="削除する"]):not([aria-label="ウインドウを縮小表示"]):not([aria-label="ウインドウを拡大表示"]):not([aria-label="Go to message"]):not([aria-label="Edit"]):not([aria-label="Delete"]):not(._showDescription):not([role="menuitem"] > *):not([data-cw-btn-img="true"]):not([data-cw-btn-icon-only="true"]) {
+  & button:not(
+    [role="tab"],
+    [aria-label="閉じる"],
+    [aria-label="ヘルプを見る"],
+    [aria-label="更新時点へ移動"],
+    [aria-label="追加時点へ移動"],
+    [aria-label="ダウンロードする"],
+    [aria-label="ファイル名を編集する"],
+    [aria-label="ファイルを削除する"],
+    [aria-label="編集する"],
+    [aria-label="削除する"],
+    [aria-label="ウインドウを縮小表示"],
+    [aria-label="ウインドウを拡大表示"],
+    [aria-label*="ページへ移動"],
+    [aria-label="Go to message"],
+    [aria-label="Edit"],
+    [aria-label="Delete"],
+    ._showDescription,
+    [role="menuitem"] > *,
+    ._message button,
+    .search-input-field-wrapper button,
+    [role="search"] ~ * button,
+    [data-cw-btn-img="true"],
+    [data-cw-btn-icon-only="true"]
+  ) {
     background: var(--cw-bg-surface-subtle);
     border-width: 1px;
     border-color: var(--cw-border-strong);
@@ -3844,10 +3940,15 @@ dialog#cw-room-palette :where(kbd, input) {
   & button:is(
     [aria-label="ヘルプを見る"],
     [aria-label="更新時点へ移動"],
+    [aria-label="追加時点へ移動"],
+    [aria-label="ダウンロードする"],
+    [aria-label="ファイル名を編集する"],
+    [aria-label="ファイルを削除する"],
     [aria-label="編集する"],
     [aria-label="削除する"],
     [aria-label="ウインドウを縮小表示"],
     [aria-label="ウインドウを拡大表示"],
+    [aria-label*="ページへ移動"],
     [aria-label="Go to message"],
     [aria-label="Edit"],
     [aria-label="Delete"],
@@ -3872,6 +3973,33 @@ dialog#cw-room-palette :where(kbd, input) {
       background: var(--cw-hover-fill);
       color: var(--cw-text-strong);
     }
+
+    &:disabled {
+      opacity: 0.36;
+      cursor: default;
+    }
+  }
+
+  & nav > ul {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+
+    & > li > button {
+      inline-size: 28px;
+      block-size: 28px;
+      padding: 0;
+      background: var(--cw-bg-surface-subtle);
+      border: 1px solid var(--cw-border-subtle);
+      border-radius: var(--cw-radius-control);
+      color: var(--cw-text-secondary);
+
+      &:hover:not(:disabled) {
+        background: var(--cw-hover-fill);
+        border-color: var(--cw-border-strong);
+        color: var(--cw-text-strong);
+      }
+    }
   }
 
   & :is(button[type="submit"], .btnPrimary, [data-testid*="save"], [data-testid*="submit"], [data-testid*="confirm"]),
@@ -3887,7 +4015,7 @@ dialog#cw-room-palette :where(kbd, input) {
   }
 
   & :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select) {
-    background: var(--cw-bg-surface-subtle) !important;
+    background: var(--cw-bg-surface-subtle);
     border-width: 1px;
     border-color: var(--cw-border-subtle);
     border-radius: var(--cw-radius-control);
@@ -3895,9 +4023,99 @@ dialog#cw-room-palette :where(kbd, input) {
     color: var(--cw-text-strong);
 
     &:focus-visible {
-      outline: 2px solid var(--cw-ring);
-      outline-offset: 1px;
+      outline: none;
       border-color: var(--cw-accent);
+      box-shadow: 0 0 0 3px var(--cw-accent-soft);
+    }
+  }
+
+  /* Icon-wrapped search bars inside File Manager & Contacts Manager */
+  & div:has(> input[role="search"], > .contactSearchBarIcon) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    block-size: 34px;
+    padding-inline: 8px 4px;
+    background: var(--cw-bg-surface-subtle);
+    border: 1px solid var(--cw-border-subtle);
+    border-radius: var(--cw-radius-control);
+    transition: border-color 140ms var(--cw-ease-snap), box-shadow 160ms var(--cw-ease-snap), background-color 140ms var(--cw-ease-snap);
+
+    &:hover {
+      border-color: var(--cw-border-strong);
+    }
+
+    &:focus-within {
+      background: var(--cw-bg-surface-elevated);
+      border-color: var(--cw-accent);
+      box-shadow: 0 0 0 3px var(--cw-accent-soft);
+    }
+
+    & > input {
+      background: transparent !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      outline: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      block-size: 100%;
+      min-inline-size: 0;
+      color: var(--cw-text-strong);
+    }
+
+    & svg {
+      fill: var(--cw-text-muted);
+      flex-shrink: 0;
+    }
+
+    & > div > button,
+    & > span > button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: 24px;
+      block-size: 24px;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      border-radius: var(--cw-radius-control);
+      color: var(--cw-text-muted);
+
+      &:hover:not(:disabled) {
+        background: var(--cw-hover-fill);
+        color: var(--cw-text-strong);
+      }
+    }
+
+    & > button[aria-pressed] {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      block-size: 24px;
+      padding: 0 9px;
+      background: var(--cw-bg-surface-elevated);
+      border: 1px solid var(--cw-border-strong);
+      border-radius: var(--cw-radius-pill);
+      color: var(--cw-text-secondary);
+      font-size: 0.74rem;
+      font-weight: 580;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 140ms var(--cw-ease-snap), border-color 140ms var(--cw-ease-snap), color 140ms var(--cw-ease-snap);
+
+      &:hover:not(:disabled) {
+        background: var(--cw-hover-fill);
+        border-color: var(--cw-accent-border);
+        color: var(--cw-text-strong);
+      }
+
+      &[aria-pressed="true"] {
+        background: var(--cw-accent-soft);
+        border-color: var(--cw-accent-border);
+        color: var(--cw-accent);
+      }
     }
   }
 }
@@ -3982,28 +4200,91 @@ dialog#cw-room-palette :where(kbd, input) {
   & ._cwFWContent,
   & #_fileWindowContent {
     background: var(--cw-bg-surface-elevated);
-    padding: 12px 16px;
+    padding: 0;
     font-variant-numeric: tabular-nums;
+  }
+
+  & #_fileWindowContent {
+    display: flex;
+    min-block-size: 0;
+
+    & > div:first-child {
+      padding: 6px 0 8px;
+      border-right: 1px solid var(--cw-border-subtle);
+    }
+
+    & > div:nth-child(2) {
+      flex: 1 1 0%;
+      min-inline-size: 0;
+      background: var(--cw-bg-surface);
+      padding: 16px;
+
+      & > div > div:first-child {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+        border-bottom: 1px solid var(--cw-border-subtle);
+      }
+
+      & button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 28px;
+        block-size: 28px;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        border-radius: var(--cw-radius-control);
+        color: var(--cw-text-muted);
+
+        & svg {
+          inline-size: 15px;
+          block-size: 15px;
+          flex-shrink: 0;
+        }
+
+        &:hover:not(:disabled) {
+          background: var(--cw-hover-fill);
+          color: var(--cw-text-strong);
+        }
+      }
+    }
 
     & [data-cw-desc-row="true"] {
-      display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 6px 10px 8px;
+      padding-block: 4px 6px;
       border-bottom: 1px solid var(--cw-border-subtle);
       color: var(--cw-text-secondary);
       font-size: 0.78rem;
       font-weight: 600;
 
-      & > :first-child {
-        flex: 1 1 auto;
-        min-inline-size: 0;
-      }
-
       & button[order] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        block-size: 26px;
+        padding: 2px 6px;
         font-variant-numeric: tabular-nums;
         color: var(--cw-text-secondary);
         white-space: nowrap;
+
+        & > div {
+          display: inline-flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          line-height: 0;
+        }
+
+        & svg {
+          inline-size: 10px;
+          block-size: 10px;
+        }
 
         &:hover {
           color: var(--cw-text-strong);
@@ -4011,60 +4292,135 @@ dialog#cw-room-palette :where(kbd, input) {
       }
     }
 
-    & #_fileWindowList {
-      margin: 0;
-      padding: 4px 0 0;
-      list-style: none;
-      font-variant-numeric: tabular-nums;
+    & ul > li._fileList {
+      --cw-file-row-hover: color-mix(in oklab, var(--cw-accent) 8%, var(--cw-bg-surface-elevated));
+      position: relative;
+      border-radius: var(--cw-radius-control);
+      border-bottom: 1px solid color-mix(in oklab, var(--cw-border-subtle) 65%, transparent);
+      transition: background-color 120ms var(--cw-ease-snap);
 
-      & > li {
-        display: flex;
+      &:last-child {
+        border-bottom-color: transparent;
+      }
+
+      &:hover {
+        background: var(--cw-file-row-hover);
+
+        & .buttonContainer {
+          display: flex;
+          align-items: center;
+          gap: 2px;
+          inset-block: 0;
+          padding-inline: 2px;
+        }
+      }
+
+      & > div:first-child {
+        gap: 10px;
         align-items: center;
-        gap: 12px;
-        padding: 8px 10px;
-        border-radius: var(--cw-radius-control);
-        border-bottom: 1px solid color-mix(in oklab, var(--cw-border-subtle) 65%, transparent);
-        transition: background-color 120ms var(--cw-ease-snap);
 
-        &:last-child {
-          border-bottom-color: transparent;
+        & img {
+          border-radius: var(--cw-radius-control);
+          border: 1px solid var(--cw-border-subtle);
+          object-fit: cover;
+        }
+      }
+
+      & .buttonContainer {
+        background: var(--cw-file-row-hover);
+
+        & > div {
+          display: inline-flex;
+          align-items: center;
         }
 
-        &:hover {
-          background: var(--cw-hover-fill);
-        }
-
-        & a,
-        & [class*="fileName" i],
-        & [class*="name" i] {
-          min-inline-size: 0;
-          flex: 1 1 auto;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
-        }
-
-        & time,
-        & [class*="date" i],
-        & [class*="size" i] {
-          flex-shrink: 0;
-          font-family: var(--cw-font-mono);
-          font-size: 0.76rem;
-          font-variant-numeric: tabular-nums;
+        & button {
+          inline-size: 24px;
+          block-size: 24px;
+          padding: 0;
+          background: transparent;
+          border: 0;
+          border-radius: var(--cw-radius-control);
           color: var(--cw-text-secondary);
-          white-space: nowrap;
+
+          &:hover:not(:disabled) {
+            background: var(--cw-active-fill);
+            color: var(--cw-text-strong);
+          }
+
+          &[aria-label="ファイルを削除する"]:hover:not(:disabled) {
+            background: color-mix(in oklab, var(--cw-danger) 14%, transparent);
+            color: var(--cw-danger);
+          }
         }
       }
     }
   }
 
   & ._cwFWFooter,
-  & ._cwFWButtonFooter,
-  & #_storageUsage {
+  & ._cwFWButtonFooter {
     background: var(--cw-bg-surface);
     border-top-width: 1px;
     border-top-color: var(--cw-border-subtle);
     padding: 10px 16px;
+  }
+
+  & #_storageUsage {
+    background: transparent;
+    border: 0;
+    padding: 0;
+
+    & > div {
+      padding: 0;
+    }
+
+    & > div > div:nth-child(2) > ul {
+      display: flex;
+      block-size: 10px;
+      margin-block: 6px 8px;
+      background: var(--cw-bg-surface-subtle);
+      border: 1px solid var(--cw-border-subtle);
+      border-radius: var(--cw-radius-pill);
+      overflow: hidden;
+
+      & > li:first-child {
+        background: var(--cw-accent);
+        block-size: 100%;
+      }
+
+      & > li:nth-child(2) {
+        background: var(--cw-done);
+        block-size: 100%;
+      }
+    }
+
+    & > div > div:nth-child(3) > ul {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: var(--cw-text-secondary);
+      font-size: 0.76rem;
+
+      & li {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      & p[type="file"] {
+        inline-size: 10px;
+        block-size: 10px;
+        border-radius: 3px;
+        background: var(--cw-accent);
+      }
+
+      & p[type="other"] {
+        inline-size: 10px;
+        block-size: 10px;
+        border-radius: 3px;
+        background: var(--cw-done);
+      }
+    }
   }
 }
 
@@ -4596,14 +4952,127 @@ dialog#cw-room-palette :where(kbd, input) {
     overflow: visible;
   }
 
-  & > div:not(:first-child):not(:last-child):not(._cwDGFooter):not([data-cw-tablist-host="true"]) {
-    flex: 1 1 0%;
-    min-block-size: 0;
-    overflow-y: auto;
+  & > div:has(.contactSearchBarIcon) {
+    flex: 0 0 auto;
+    padding: 10px 16px;
+    background: var(--cw-bg-surface);
+    border-bottom: 1px solid var(--cw-border-subtle);
+    align-items: center;
+    gap: 10px;
   }
 
+  & > footer,
   & > [data-cw-footer-host="true"] {
     flex-shrink: 0;
+  }
+
+  & > footer {
+    background: var(--cw-bg-surface);
+    border-top: 1px solid var(--cw-border-subtle);
+    padding: 10px 16px;
+    color: var(--cw-text-secondary);
+    font-size: 0.8rem;
+  }
+
+  & div:has(> ul > li[data-aid]) {
+    border-right: 1px solid var(--cw-border-subtle);
+  }
+
+  & li[data-aid] {
+    margin: 0;
+    padding: 8px 14px;
+    block-size: auto;
+    min-block-size: 0;
+    border-bottom: 1px solid color-mix(in oklab, var(--cw-border-subtle) 75%, transparent);
+    transition: background-color 120ms var(--cw-ease-snap);
+
+    &:hover {
+      background: var(--cw-hover-fill);
+    }
+
+    &[data-selected="true"] {
+      background: var(--cw-accent-soft);
+    }
+
+    & > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0;
+      inline-size: 100%;
+      block-size: auto;
+
+      & > div:first-child {
+        flex: 1 1 0%;
+        min-inline-size: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        block-size: auto;
+
+        & > div:first-child {
+          flex-shrink: 0;
+          padding: 0;
+          inline-size: 38px;
+          block-size: 38px;
+        }
+
+        & > div:nth-child(2) {
+          flex: 1 1 0%;
+          min-inline-size: 0;
+          padding: 0;
+          block-size: auto;
+          min-block-size: 0;
+        }
+      }
+
+      & > div:nth-child(2) {
+        flex-shrink: 0;
+        inline-size: auto;
+        block-size: auto;
+        padding: 0;
+        justify-content: flex-end;
+
+        & button {
+          padding: 4px 10px;
+          font-size: 0.76rem;
+          line-height: 1.3;
+          white-space: nowrap;
+        }
+      }
+    }
+
+    & dl {
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    & dt {
+      font-size: 0.85rem;
+      font-weight: 620;
+      color: var(--cw-text-strong);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & dd {
+      margin: 0;
+      font-size: 0.75rem;
+      color: var(--cw-text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    & img {
+      inline-size: 38px;
+      block-size: 38px;
+      border-radius: var(--cw-radius-control);
+      border: 1px solid var(--cw-border-subtle);
+      object-fit: cover;
+    }
   }
 
   & [role="tablist"] {
@@ -4623,8 +5092,282 @@ dialog#cw-room-palette :where(kbd, input) {
   }
 }
 
+/* Message Search Dialog (メッセージ検索) — align search results with timeline styling */
+#root .messageSearchContentWrapper {
+  & form {
+    & .searchMessageFloatWindow__centering {
+      gap: 6px;
+
+      & > div:last-child > button {
+        gap: 4px;
+      }
+    }
+
+    & table {
+      & tr:first-child td > div > div:first-child button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 28px;
+        block-size: 28px;
+        padding: 0;
+
+        & svg {
+          inline-size: 14px;
+          block-size: 14px;
+          flex-shrink: 0;
+        }
+      }
+
+      & tr:first-child td > div > div:nth-child(2) button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2px;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+      }
+
+      & tr:nth-child(2) td button {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 8px 4px 10px;
+      }
+    }
+  }
+
+  & ._message {
+    position: relative;
+    padding: 12px 16px;
+    border-bottom: 1px solid color-mix(in oklab, var(--cw-border-subtle) 75%, transparent);
+    transition: background-color 120ms var(--cw-ease-snap);
+
+    &:hover {
+      background: color-mix(in oklab, var(--cw-hover-fill) 50%, transparent);
+    }
+
+    & ._speaker button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      cursor: pointer;
+    }
+
+    & ._speaker img.userIconImage {
+      inline-size: 30px;
+      block-size: 30px;
+      border-radius: var(--cw-radius-control);
+      border: 1px solid var(--cw-border-subtle);
+      object-fit: cover;
+    }
+
+    & > div:first-child > div:not(._speaker):not(._timeStamp) > div:first-child {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+
+      & > button {
+        display: inline-flex;
+        align-items: baseline;
+        padding: 0;
+        margin: 0;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        cursor: pointer;
+
+        &:hover [data-testid="timeline_user-name"] {
+          color: var(--cw-accent);
+        }
+      }
+
+      & [data-testid="timeline_user-name"] {
+        color: var(--cw-text-strong);
+        font-weight: 650;
+        font-size: 0.84rem;
+        line-height: 1.3;
+        transition: color 120ms var(--cw-ease-snap);
+      }
+
+      & > :not(button) {
+        color: var(--cw-text-muted);
+        font-size: 0.72rem;
+        font-weight: 450;
+        line-height: 1.3;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+    }
+
+    & ._timeStamp {
+      color: var(--cw-text-muted);
+      font-family: var(--cw-font-mono);
+      font-size: 0.7rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    & pre {
+      color: var(--cw-text-primary);
+      font-size: 0.88rem;
+      line-height: 1.6;
+      margin: 0;
+
+      & :is([data-cwtag*="[To:"], [data-cwtag*="[rp"], [data-cwtag*="[toall]"]) {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        vertical-align: middle;
+        block-size: 22px;
+        margin-inline: 2px 5px;
+        margin-block: 1px;
+        padding: 0 6px;
+        background: color-mix(in oklab, var(--cw-accent) 8%, var(--cw-bg-surface-subtle));
+        color: var(--cw-text-primary);
+        border: 1px solid color-mix(in oklab, var(--cw-accent) 26%, var(--cw-border-subtle));
+        border-radius: var(--cw-radius-control);
+        font-size: 0.78rem;
+        font-weight: 600;
+        line-height: 1;
+
+        & svg {
+          fill: currentColor;
+          flex-shrink: 0;
+        }
+
+        & .chatTimeLineTo {
+          display: none;
+        }
+
+        & .chatTimeLineReply {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          height: 100%;
+          margin: 0;
+          padding: 0;
+          cursor: pointer;
+
+          & > div:first-child {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            color: var(--cw-accent);
+
+            & > svg:nth-child(2) {
+              display: none;
+            }
+          }
+
+          & > p {
+            margin: 0;
+            padding: 0;
+            color: var(--cw-text-primary);
+            font-size: 0.75rem;
+            font-weight: 560;
+            line-height: 1;
+          }
+
+          &::after {
+            content: "";
+            inline-size: 1px;
+            block-size: 11px;
+            margin-inline-start: 4px;
+            background: color-mix(in oklab, var(--cw-accent) 28%, var(--cw-border-subtle));
+            flex-shrink: 0;
+          }
+        }
+
+        & button._profileUserIcon {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          margin: 0;
+          padding: 0;
+          background: transparent;
+          border: 0;
+          box-shadow: none;
+          border-radius: 3px;
+
+          & img {
+            inline-size: 16px;
+            block-size: 16px;
+            border-radius: 3px;
+            object-fit: cover;
+          }
+        }
+      }
+    }
+
+    & .messageActionNav {
+      display: flex;
+      align-items: center;
+      height: auto;
+      background: var(--cw-bg-surface-elevated);
+      border: 1px solid var(--cw-border-strong);
+      border-radius: var(--cw-radius-card);
+      box-shadow: var(--cw-shadow-island);
+      padding: 3px 4px;
+      gap: 2px;
+
+      & > li {
+        display: flex;
+        align-items: center;
+        margin: 0;
+        padding: 0;
+      }
+
+      & button.actionButton {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        block-size: 26px;
+        padding: 0 8px;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        border-radius: var(--cw-radius-control);
+        color: var(--cw-text-secondary);
+        font-size: 0.74rem;
+        font-weight: 560;
+        line-height: 1;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color 120ms var(--cw-ease-snap), color 120ms var(--cw-ease-snap);
+
+        & .iconContainer {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          margin: 0;
+        }
+
+        & svg {
+          inline-size: 14px;
+          block-size: 14px;
+          fill: currentColor;
+        }
+
+        &:hover {
+          background: var(--cw-accent-soft);
+          color: var(--cw-accent);
+        }
+      }
+    }
+  }
+}
+
 /* Keyboard Shortcuts & Tag Reference Overlay (ショートカット一覧) */
-#root #_wrapper > div[data-cw-cheatsheet="true"] {
+#root > #_wrapper > div[data-cw-cheatsheet="true"] {
   position: fixed;
   inset: 0;
   z-index: 1002;
@@ -4723,6 +5466,7 @@ dialog#cw-room-palette :where(kbd, input) {
     color: var(--cw-text-strong);
     font-size: 0.98rem;
     font-weight: 700;
+    text-align: start;
   }
 
   & table {
@@ -4734,22 +5478,22 @@ dialog#cw-room-palette :where(kbd, input) {
     }
 
     & td {
-      padding: 9px 6px;
+      display: table-cell;
+      padding: 10px 6px;
       vertical-align: middle;
     }
 
     & td:first-child {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
+      width: 1%;
       white-space: nowrap;
-      padding-inline-end: 16px;
+      text-align: start;
+      padding-inline: 0 20px;
 
       & > div {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        vertical-align: middle;
         min-inline-size: 26px;
         block-size: 26px;
         padding-inline: 8px;
@@ -4776,7 +5520,9 @@ dialog#cw-room-palette :where(kbd, input) {
       }
 
       & > p {
-        margin: 0;
+        display: inline-block;
+        vertical-align: middle;
+        margin: 0 5px;
         color: var(--cw-text-muted);
         font-size: 0.75rem;
       }
@@ -4785,6 +5531,11 @@ dialog#cw-room-palette :where(kbd, input) {
     & td:last-child {
       inline-size: 100%;
       text-align: start;
+      padding-inline-end: 0;
+
+      &::before {
+        content: none;
+      }
 
       & p {
         margin: 0;
@@ -4792,10 +5543,6 @@ dialog#cw-room-palette :where(kbd, input) {
         font-size: 0.84rem;
         line-height: 1.5;
         text-align: start;
-
-        &::before {
-          content: none;
-        }
       }
     }
   }
@@ -4912,9 +5659,9 @@ dialog#cw-room-palette :where(kbd, input) {
 }
 
 /* ALL Dropdown Menus, Context Menus, Header Popovers, User Cards & Pickers */
-#_wrapper > div[data-cw-portal="menu"],
+#root > #_wrapper > div[data-cw-portal="menu"],
 body > div:not(#root)[data-cw-portal="menu"],
-#_wrapper > div[data-cw-portal="profile"],
+#root > #_wrapper > div[data-cw-portal="profile"],
 body > div:not(#root)[data-cw-portal="profile"],
 #root [data-cw-portal-card="menu"],
 [data-cw-portal-card="menu"],
@@ -4928,8 +5675,6 @@ ul[role="listbox"],
 #_roomListContainer .fade > div,
 #_roomTaskHeader > div > ul,
 #_headerSearch .fade > div,
-#_headerSearch ul,
-#_headerSearch [role="listbox"],
 #_emoticonList,
 #_emoticonListFileUpload,
 #_quickReply,
@@ -4978,7 +5723,8 @@ ul[role="listbox"],
     block-size: auto;
     min-block-size: 32px;
     line-height: 1.4;
-    color: var(--cw-text-primary);
+    color: var(--cw-text-primary) !important;
+    fill: currentColor !important;
     border-radius: var(--cw-radius-control);
     padding: 6px 10px;
     cursor: pointer;
@@ -4986,13 +5732,30 @@ ul[role="listbox"],
 
     &:hover {
       background: var(--cw-accent-soft);
-      color: var(--cw-accent);
+      color: var(--cw-accent) !important;
     }
 
-    &[data-cw-danger-item="true"]:hover {
-      background: color-mix(in oklab, var(--cw-danger) 14%, transparent);
-      color: var(--cw-danger);
+    &:active {
+      background: var(--cw-accent-soft-hover);
+      color: var(--cw-accent) !important;
     }
+
+    &:focus-visible {
+      outline: 2px solid var(--cw-ring);
+      outline-offset: -2px;
+    }
+
+    &[data-cw-danger-item="true"]:hover,
+    &[data-testid="global-header_account-menu_logout"]:hover {
+      background: color-mix(in oklab, var(--cw-danger) 14%, transparent);
+      color: var(--cw-danger) !important;
+    }
+  }
+
+  & li[data-cw-menu-sep="true"] {
+    margin-block-start: 4px;
+    padding-block-start: 4px;
+    border-top: 1px solid var(--cw-border-subtle);
   }
 
   & > ul + div:empty {
@@ -5135,13 +5898,14 @@ ul[role="listbox"],
 }
 
 /* Avoid double card wrapper when #_wrapper > div wraps ul[role="menu"] */
-#_wrapper > div[data-cw-portal="menu"],
+#root > #_wrapper > div[data-cw-portal="menu"],
 body > div:not(#root)[data-cw-portal="menu"] {
   padding: 0;
   border-style: solid;
   overflow: hidden;
 
   & ul[role="menu"] {
+    margin: 0;
     height: auto;
     max-block-size: min(320px, 50vh);
     overflow-y: auto;
@@ -5152,7 +5916,7 @@ body > div:not(#root)[data-cw-portal="menu"] {
 }
 
 /* User Profile Popover Card (from Task assignee, timeline avatar, etc.) */
-#_wrapper > div[data-cw-portal="profile"],
+#root > #_wrapper > div[data-cw-portal="profile"],
 body > div:not(#root)[data-cw-portal="profile"] {
   padding: 0;
   overflow: hidden;
@@ -5363,10 +6127,10 @@ body > .tooltip.tooltip--black {
     }
 
     & [data-testid="global-header_account-menu_menu-button"] {
-      max-width: 56px;
+      max-width: 68px;
       padding: 4px 6px;
 
-      & > div {
+      & > div:first-of-type {
         display: none;
       }
     }
@@ -6144,7 +6908,7 @@ dialog#cw-room-palette {
   inset: 0;
   inline-size: 100vw;
   block-size: 100dvh;
-  z-index: 20;
+  z-index: 10;
   pointer-events: none;
   display: block;
 }
@@ -6358,8 +7122,8 @@ dialog#cw-room-palette {
   html,
   body,
   #root,
-  #root #_wrapper,
-  #root #_wrapper #_content,
+  #root > #_wrapper,
+  #root > #_wrapper > #_content,
   #_mainContent,
   #_timeLine,
   #_timeLine > div:first-child {
