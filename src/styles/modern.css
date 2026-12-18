@@ -2433,7 +2433,7 @@ dialog#cw-room-palette :where(kbd, input) {
       margin-top: 2px;
     }
 
-    & :is([data-testid="timeline_message_reaction_result-reaction"], [data-testid*="reaction"] button, [class*="ReactionChip"] button) {
+    & :is([data-testid="timeline_message_reaction_result-reaction"], [data-testid*="reaction"]:not([data-testid="reaction-list"]):not([data-testid="all-reaction-list"]):not([data-testid="timeline_message_message-action_reaction-list"]) button, [class*="ReactionChip"] button) {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -6949,6 +6949,280 @@ body > .tooltip.tooltip--black {
   }
 }
 
+/* Quick Reaction Bar Popover (ul[data-testid="reaction-list"]) */
+#root [data-cw-reaction-menu="quick"],
+#RootModalsEntryPoint [data-cw-reaction-menu="quick"],
+body [data-cw-reaction-menu="quick"] {
+  display: inline-flex;
+  align-items: center;
+  background: var(--cw-bg-surface-elevated);
+  color: var(--cw-text-primary);
+  border: 1px solid var(--cw-border-strong);
+  border-radius: var(--cw-radius-card);
+  box-shadow: var(--cw-shadow-float);
+  padding: 4px;
+  overflow: visible;
+
+  & > ul[data-testid="reaction-list"] {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & > li {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0;
+      padding: 0;
+
+      &[data-cw-has-control="true"] {
+        margin-inline-start: 2px;
+        padding-inline-start: 4px;
+        border-inline-start: 1px solid var(--cw-border-hairline);
+      }
+
+      & > div {
+        position: relative;
+        display: grid;
+        place-items: center;
+        inline-size: 32px;
+        block-size: 32px;
+        border: 1px solid transparent;
+        border-radius: var(--cw-radius-control);
+        transition: var(--cw-tr-control);
+
+        &:hover {
+          background: var(--cw-accent-soft);
+          border-color: var(--cw-accent-border);
+        }
+
+        &:active {
+          background: var(--cw-accent-soft-hover);
+        }
+
+        & > button {
+          position: absolute;
+          inset: 0;
+          z-index: 1;
+          inline-size: 100%;
+          block-size: 100%;
+          margin: 0;
+          padding: 0;
+          background: transparent;
+          border: 0;
+          border-radius: inherit;
+          cursor: pointer;
+
+          &:focus-visible {
+            outline: 2px solid var(--cw-ring);
+            outline-offset: -2px;
+          }
+        }
+
+        & > div {
+          display: grid;
+          place-items: center;
+          pointer-events: none;
+
+          & img {
+            inline-size: 20px;
+            block-size: 20px;
+            object-fit: contain;
+            display: block;
+          }
+        }
+      }
+
+      & > button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 30px;
+        block-size: 30px;
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--cw-radius-control);
+        color: var(--cw-text-secondary);
+        cursor: pointer;
+        transition: var(--cw-tr-control);
+
+        &:hover {
+          background: var(--cw-accent-soft);
+          border-color: var(--cw-accent-border);
+          color: var(--cw-accent);
+        }
+
+        &:active {
+          background: var(--cw-accent-soft-hover);
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--cw-ring);
+          outline-offset: -2px;
+        }
+
+        & > div,
+        & .iconContainer {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        & svg {
+          inline-size: 15px;
+          block-size: 15px;
+          fill: currentColor;
+        }
+      }
+    }
+  }
+}
+
+/* All-Reactions Emoji Picker Popover (ul[data-testid="all-reaction-list"]) */
+#root [data-cw-reaction-host="all"],
+#RootModalsEntryPoint [data-cw-reaction-host="all"],
+body [data-cw-reaction-host="all"] {
+  inline-size: auto !important;
+  max-inline-size: calc(100dvw - 24px);
+  overflow: visible;
+}
+
+#root [data-cw-reaction-menu="all"],
+#RootModalsEntryPoint [data-cw-reaction-menu="all"],
+body [data-cw-reaction-menu="all"] {
+  display: flex;
+  flex-direction: column;
+  inline-size: max-content !important;
+  max-inline-size: calc(100dvw - 24px);
+  block-size: auto;
+  max-block-size: min(380px, 75dvh);
+  background: var(--cw-bg-surface-elevated);
+  color: var(--cw-text-primary);
+  border: 1px solid var(--cw-border-strong);
+  border-radius: var(--cw-radius-island);
+  box-shadow: var(--cw-shadow-float);
+  overflow: hidden;
+  font-family: var(--cw-font-sans);
+
+  & > ul[data-testid="all-reaction-list"] {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 32px));
+    gap: 2px;
+    flex: 0 1 auto;
+    inline-size: auto !important;
+    min-inline-size: 248px;
+    block-size: auto;
+    min-block-size: 0;
+    max-block-size: min(320px, 65dvh);
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    & > li {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: 100%;
+      block-size: 32px;
+      margin: 0;
+      padding: 0;
+
+      & > button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        inline-size: 100%;
+        block-size: 32px;
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: var(--cw-radius-control);
+        cursor: pointer;
+        transition: var(--cw-tr-control);
+
+        &:hover {
+          background: var(--cw-accent-soft);
+          border-color: var(--cw-accent-border);
+        }
+
+        &:active {
+          background: var(--cw-accent-soft-hover);
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--cw-ring);
+          outline-offset: -2px;
+        }
+
+        & img {
+          inline-size: 20px;
+          block-size: 20px;
+          object-fit: contain;
+          display: block;
+        }
+      }
+    }
+  }
+
+  & > div:last-child {
+    position: static;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 6px 10px;
+    background: var(--cw-bg-surface-subtle);
+    border-top: 1px solid var(--cw-border-hairline);
+
+    & a {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 6px;
+      border-radius: var(--cw-radius-control);
+      color: var(--cw-text-secondary);
+      font-size: var(--cw-text-xs);
+      font-weight: var(--cw-fw-medium);
+      line-height: var(--cw-lh-tight);
+      text-decoration: none;
+      transition: var(--cw-tr-color);
+
+      &:hover {
+        background: var(--cw-accent-soft);
+        color: var(--cw-accent);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--cw-ring);
+        outline-offset: 1px;
+      }
+
+      & .iconContainer {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      & svg {
+        inline-size: 14px;
+        block-size: 14px;
+        fill: currentColor;
+      }
+    }
+  }
+}
+
 /* ==========================================================================
    13. Narrow Viewport & Accessibility Guards
    ========================================================================== */
@@ -7827,68 +8101,68 @@ dialog#cw-room-palette {
   }
 
   & :is([data-testid="timeline_message_reaction_result-reaction"], [data-testid*="reaction"], #_reactionUserList) img[src*="/emoticon"] {
-    inline-size: 16px;
-    block-size: 16px;
+    inline-size: 20px;
+    block-size: 20px;
     vertical-align: middle;
     margin-block: 0;
   }
 
-  & :is(#_emoticonList, #_emoticonGalleryFileUpload) img[src*="/emoticon"] {
+  & :is(#_emoticonList, #_emoticonGalleryFileUpload, [data-testid="reaction-list"], [data-testid="all-reaction-list"]) img[src*="/emoticon"] {
     inline-size: 22px;
     block-size: 22px;
     vertical-align: middle;
     margin-block: 0;
   }
 
-  & img[src*="emo_smile.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%8A%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_sad.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%9E%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_more_smile.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%84%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_lucky.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%8E%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_surprise.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%AE%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_wink.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%89%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_tears.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%A2%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_sweat.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%B0%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_mumu.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%90%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_kiss.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%98%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_tongueout.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%9B%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_blush.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%B3%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_wonder.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%A4%A8%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_snooze.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%B4%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_love.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%8D%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_grin.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_talk.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%97%A3%EF%B8%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_yawn.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%A5%B1%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_puke.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%A4%AE%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_ikemen.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%92%81%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_otaku.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%A4%93%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_ninmari.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%81%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_nod.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%99%82%E2%80%8D%E2%86%95%EF%B8%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_shake.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%99%82%E2%80%8D%E2%86%94%EF%B8%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_wry_smile.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%85%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_whew.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%AE%E2%80%8D%F0%9F%92%A8%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_clap.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%91%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_bow.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%99%87%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_roger.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%AB%A1%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_muscle.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%92%AA%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_dance.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%92%83%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_komanechi.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%9C%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_gogo.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%E2%9C%8A%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_think.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%A4%94%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_please.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%99%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_quick.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%8F%83%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_anger.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%A0%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_devil.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%88%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_lightbulb.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%92%A1%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_star.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%E2%AD%90%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_heart.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%92%93%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_flower.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%8C%B8%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_cracker.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%8E%89%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_eat.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%8D%BD%EF%B8%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_cake.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%8E%82%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_coffee.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%E2%98%95%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_beer.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%8D%BA%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_handshake.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%A4%9D%3C%2Ftext%3E%3C%2Fsvg%3E"); }
-  & img[src*="emo_yes.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2217%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%91%8D%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_smile.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%8A%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_sad.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%9E%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_more_smile.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%84%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_lucky.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%8E%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_surprise.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%AE%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_wink.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%89%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_tears.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%A2%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_sweat.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%B0%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_mumu.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%90%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_kiss.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%98%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_tongueout.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%9B%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_blush.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%B3%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_wonder.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%A4%A8%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_snooze.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%B4%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_love.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%8D%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_grin.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_talk.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%97%A3%EF%B8%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_yawn.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%A5%B1%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_puke.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%A4%AE%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_ikemen.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%92%81%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_otaku.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%A4%93%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_ninmari.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%81%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_nod.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%99%82%E2%80%8D%E2%86%95%EF%B8%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_shake.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%99%82%E2%80%8D%E2%86%94%EF%B8%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_wry_smile.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%85%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_whew.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%AE%E2%80%8D%F0%9F%92%A8%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_clap.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%91%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_bow.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%99%87%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_roger.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%AB%A1%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_muscle.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%92%AA%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_dance.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%92%83%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_komanechi.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%9C%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_gogo.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%E2%9C%8A%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_think.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%A4%94%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_please.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%99%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_quick.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%8F%83%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_anger.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%A0%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_devil.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%98%88%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_lightbulb.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%92%A1%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_star.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%E2%AD%90%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_heart.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%92%93%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_flower.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%8C%B8%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_cracker.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%8E%89%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_eat.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%8D%BD%EF%B8%8F%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_cake.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%8E%82%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_coffee.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%E2%98%95%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_beer.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%8D%BA%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_handshake.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%A4%9D%3C%2Ftext%3E%3C%2Fsvg%3E"); }
+  & img[src*="emo_yes.gif"] { content: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Ctext%20x%3D%2212%22%20y%3D%2212%22%20dominant-baseline%3D%22central%22%20text-anchor%3D%22middle%22%20font-size%3D%2220%22%20font-family%3D%22Noto%20Color%20Emoji%2CApple%20Color%20Emoji%2CSegoe%20UI%20Emoji%2Csans-serif%22%3E%F0%9F%91%8D%3C%2Ftext%3E%3C%2Fsvg%3E"); }
 }
 
 @media (forced-colors: active) {

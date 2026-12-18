@@ -484,11 +484,29 @@
       if (popover) setDataset(popover, 'cwAssigneePopover', 'true');
     }
 
+    const reactionList = rootEl.matches('[data-testid="reaction-list"]')
+      ? rootEl
+      : rootEl.querySelector('[data-testid="reaction-list"]');
+    if (reactionList?.parentElement) {
+      setDataset(reactionList.parentElement, 'cwReactionMenu', 'quick');
+    }
+
+    const allReactionList = rootEl.matches('[data-testid="all-reaction-list"]')
+      ? rootEl
+      : rootEl.querySelector('[data-testid="all-reaction-list"]');
+    if (allReactionList?.parentElement) {
+      setDataset(allReactionList.parentElement, 'cwReactionMenu', 'all');
+      const host = allReactionList.parentElement.parentElement;
+      if (host && host.tagName === 'DIV' && !host.id) {
+        setDataset(host, 'cwReactionHost', 'all');
+      }
+    }
+
     tagOverdueTasks(rootEl);
   }
 
   function tagPortalCards(el) {
-    const menuCard = el.querySelector(':scope > div > div > ul > li > button')?.closest('ul')?.parentElement;
+    const menuCard = el.querySelector(':scope > div > div > ul:not([data-testid="reaction-list"]):not([data-testid="all-reaction-list"]) > li > button')?.closest('ul')?.parentElement;
     if (menuCard) setDataset(menuCard, 'cwPortalCard', 'menu');
     const btnCard = el.querySelector(':scope > div > div > div > div > button')?.parentElement?.parentElement?.parentElement;
     if (btnCard) setDataset(btnCard, 'cwPortalCard', 'buttons');

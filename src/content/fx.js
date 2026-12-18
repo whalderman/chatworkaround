@@ -647,7 +647,13 @@
     }
 
     const aria = btn.getAttribute('aria-label') || '';
-    if (aria.includes('リアクションを確認')) return;
+    if (
+      aria.includes('リアクションを確認') ||
+      aria.includes('すべてのリアクションを見る') ||
+      Boolean(btn.querySelector('use[href="#icon_more"]'))
+    ) {
+      return;
+    }
     const isReaction =
       btn.matches('[data-testid="timeline_message_reaction_result-reaction"]') ||
       Boolean(btn.closest('[data-testid*="reaction"]:not([aria-label*="リアクションを確認"])')) ||
@@ -663,7 +669,7 @@
   // 4. Lifecycle & Global Listeners (0 FPS idle, zero style recalc)
   // -------------------------------------------------------------------------
   const RIM_SUPPRESS_SELECTOR =
-    '[role="dialog"], .dialogContainer, ._cwFWBase, ._cwFWInner, #_fileWindow, ._cwDGBase, [data-testid="backdrop"], [data-cw-modal-card], [role="menu"], [role="listbox"], [data-cw-portal], [data-cw-portal-card], [data-testid="assignee-picker"], #_information > div > div:nth-child(2), .tooltip, dialog[open]';
+    '[role="dialog"], .dialogContainer, ._cwFWBase, ._cwFWInner, #_fileWindow, ._cwDGBase, [data-testid="backdrop"], [data-cw-modal-card], [role="menu"], [role="listbox"], [data-cw-portal], [data-cw-portal-card], [data-cw-reaction-menu], [data-testid="assignee-picker"], #_information > div > div:nth-child(2), .tooltip, dialog[open]';
 
   function handlePointerMove(e) {
     if (!isMotionAllowed()) return;
