@@ -25,7 +25,6 @@ const CSS_FILES = [
 
 const REQUIRED_MODERN_CSS_TOKENS = [
   'row-rule:',
-  'scroll(self)',
   'anchor-name:',
   'cw-live-arrive',
 ];

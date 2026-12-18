@@ -11,6 +11,8 @@
     zen: false,
     hideChatworkLive: false,
     calmEmoticons: false,
+    hideCompanyName: false,
+    hideOwnHeader: false,
     visualEffects: true,
     washiTexture: true,
     washiIntensity: 55,
@@ -175,6 +177,8 @@
       root.dataset.cwZen = String(Boolean(settings.zen));
       root.dataset.cwHideLive = String(Boolean(settings.hideChatworkLive));
       root.dataset.cwCalmEmoticons = String(Boolean(settings.calmEmoticons));
+      root.dataset.cwHideCompany = String(Boolean(settings.hideCompanyName));
+      root.dataset.cwHideOwnHeader = String(Boolean(settings.hideOwnHeader));
       root.dataset.cwFx = String(Boolean(settings.visualEffects));
       root.dataset.cwWashi = String(Boolean(settings.washiTexture));
       const washiAmt = Number.isFinite(Number(settings.washiIntensity))

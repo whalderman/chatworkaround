@@ -11,6 +11,8 @@ const DEFAULTS = {
   zen: false,
   hideChatworkLive: false,
   calmEmoticons: false,
+  hideCompanyName: false,
+  hideOwnHeader: false,
   visualEffects: true,
   washiTexture: true,
   washiIntensity: 55,
@@ -144,6 +146,8 @@ const bentoGapOutEl = document.getElementById('bentoGapOut');
 const zenToggleEl = document.getElementById('zenToggle');
 const hideLiveToggleEl = document.getElementById('hideLiveToggle');
 const calmEmoticonsToggleEl = document.getElementById('calmEmoticonsToggle');
+const hideCompanyToggleEl = document.getElementById('hideCompanyToggle');
+const hideOwnHeaderToggleEl = document.getElementById('hideOwnHeaderToggle');
 const visualEffectsToggleEl = document.getElementById('visualEffectsToggle');
 const washiTextureToggleEl = document.getElementById('washiTextureToggle');
 const washiIntensityWrapEl = document.getElementById('washiIntensityWrap');
@@ -207,6 +211,8 @@ function syncPreviewAndUI(cfg) {
   zenToggleEl.checked = Boolean(s.zen);
   hideLiveToggleEl.checked = Boolean(s.hideChatworkLive);
   calmEmoticonsToggleEl.checked = Boolean(s.calmEmoticons);
+  hideCompanyToggleEl.checked = Boolean(s.hideCompanyName);
+  hideOwnHeaderToggleEl.checked = Boolean(s.hideOwnHeader);
   visualEffectsToggleEl.checked = Boolean(s.visualEffects);
   washiTextureToggleEl.checked = Boolean(s.washiTexture);
   const washiAmt = Number.isFinite(Number(s.washiIntensity))
@@ -325,6 +331,14 @@ hideLiveToggleEl.addEventListener('change', () => {
 
 calmEmoticonsToggleEl.addEventListener('change', () => {
   savePatch({ calmEmoticons: calmEmoticonsToggleEl.checked });
+});
+
+hideCompanyToggleEl.addEventListener('change', () => {
+  savePatch({ hideCompanyName: hideCompanyToggleEl.checked });
+});
+
+hideOwnHeaderToggleEl.addEventListener('change', () => {
+  savePatch({ hideOwnHeader: hideOwnHeaderToggleEl.checked });
 });
 
 visualEffectsToggleEl.addEventListener('change', () => {
