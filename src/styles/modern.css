@@ -1872,14 +1872,11 @@ dialog#cw-room-palette :where(kbd, input) {
     box-shadow: none;
     color: var(--cw-text-primary);
     overflow-wrap: anywhere;
+    anchor-scope: --cw-msg-bubble;
     transition: opacity 180ms var(--cw-ease-snap);
 
-    &:is(:hover, :focus-within) {
-      anchor-scope: --cw-msg-bubble;
-
-      & pre {
-        anchor-name: --cw-msg-bubble;
-      }
+    & pre {
+      anchor-name: --cw-msg-bubble;
     }
 
     &[data-cw-live-arrive="true"] {
@@ -1903,7 +1900,7 @@ dialog#cw-room-palette :where(kbd, input) {
     & > div:nth-child(2) {
       position: absolute;
       position-anchor: --cw-msg-bubble;
-      inset-block: calc(anchor(bottom) - 12px) auto;
+      inset-block: calc(anchor(bottom, 100%) - 12px) auto;
       inset-inline: auto 10px;
       z-index: 4;
       width: max-content;
