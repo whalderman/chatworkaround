@@ -476,6 +476,14 @@
       if (item.querySelector('[href="#icon_delete"]')) setDataset(item, 'cwDangerItem', 'true');
     }
 
+    const assigneePicker = rootEl.matches('[data-testid="assignee-picker"]')
+      ? rootEl
+      : rootEl.querySelector('[data-testid="assignee-picker"]');
+    if (assigneePicker) {
+      const popover = assigneePicker.closest('[role="presentation"]')?.parentElement;
+      if (popover) setDataset(popover, 'cwAssigneePopover', 'true');
+    }
+
     tagOverdueTasks(rootEl);
   }
 
@@ -507,6 +515,14 @@
         ? 'profile'
         : '';
     setDataset(el, 'cwPortal', portalType);
+    const isFileMenu =
+      portalType === 'menu' &&
+      Boolean(
+        el.querySelector(
+          'ul[role="menu"] > div[role="menu"] input[role="search"][name="search"], ul[role="menu"] > div[role="menu"] .tooktilList__item'
+        )
+      );
+    setDataset(el, 'cwFileMenu', isFileMenu ? 'true' : '');
     tagPortalCards(el);
     tagSurfaceInternals(el);
   }
@@ -537,6 +553,14 @@
         ? 'profile'
         : '';
     setDataset(el, 'cwPortal', portalType);
+    const isFileMenu =
+      portalType === 'menu' &&
+      Boolean(
+        el.querySelector(
+          'ul[role="menu"] > div[role="menu"] input[role="search"][name="search"], ul[role="menu"] > div[role="menu"] .tooktilList__item'
+        )
+      );
+    setDataset(el, 'cwFileMenu', isFileMenu ? 'true' : '');
 
     if (el.querySelector('[data-testid="backdrop"]')) {
       const card = el.querySelector('[role="presentation"] > div > div');
@@ -685,6 +709,43 @@
   }
 
   // 5. Room List, Filter, Header, Composer & Right-Rail Shallow Taggers (zero subtree:true)
+  const roomTabObserver = new MutationObserver((mutations) => {
+    const tabs = new Set();
+    for (const m of mutations) {
+      const li = m.target.nodeType === 1 ? m.target.closest('li[role="tab"]') : null;
+      if (li) tabs.add(li);
+    }
+    const ulsToResyncPins = new Set();
+    for (const li of tabs) {
+      const wasPinned = li.dataset.cwPinned === 'true';
+      const isPinned = tagRoomTab(li);
+      if (wasPinned !== isPinned && li.parentElement) {
+        ulsToResyncPins.add(li.parentElement);
+      }
+    }
+    for (const ul of ulsToResyncPins) syncRoomListTabs(ul);
+  });
+
+  function observeRoomTabInternals(li) {
+    const nameWrap = li.querySelector('p')?.parentElement;
+    if (nameWrap) {
+      if (!observedContainers.has(nameWrap)) {
+        observedContainers.add(nameWrap);
+        roomTabObserver.observe(nameWrap, { childList: true });
+      }
+      const badgeList = nameWrap.querySelector(':scope > ul');
+      if (badgeList && !observedContainers.has(badgeList)) {
+        observedContainers.add(badgeList);
+        roomTabObserver.observe(badgeList, { childList: true });
+      }
+    }
+    const pinWrap = li.children[1];
+    if (pinWrap && !observedContainers.has(pinWrap)) {
+      observedContainers.add(pinWrap);
+      roomTabObserver.observe(pinWrap, { attributes: true, attributeFilter: ['class'] });
+    }
+  }
+
   function tagRoomTab(li) {
     if (!li || li.nodeType !== 1 || li.tagName !== 'LI') return false;
     const hasPin = Boolean(li.querySelector('[href="#icon_pin"]'));
@@ -693,6 +754,7 @@
     setDataset(li, 'cwPinned', isPinned ? 'true' : '');
     setDataset(li, 'cwMuted', li.querySelector('use[href="#icon_mute"]') ? 'true' : '');
     setDataset(li, 'cwUnread', li.querySelector('._unreadBadge') ? 'true' : '');
+    observeRoomTabInternals(li);
     return isPinned;
   }
 

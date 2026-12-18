@@ -663,7 +663,7 @@
   // 4. Lifecycle & Global Listeners (0 FPS idle, zero style recalc)
   // -------------------------------------------------------------------------
   const RIM_SUPPRESS_SELECTOR =
-    '[role="dialog"], .dialogContainer, ._cwFWBase, ._cwFWInner, #_fileWindow, ._cwDGBase, [data-testid="backdrop"], [data-cw-modal-card], [role="menu"], [role="listbox"], [data-cw-portal], [data-cw-portal-card], #_information > div > div:nth-child(2), .tooltip, dialog[open]';
+    '[role="dialog"], .dialogContainer, ._cwFWBase, ._cwFWInner, #_fileWindow, ._cwDGBase, [data-testid="backdrop"], [data-cw-modal-card], [role="menu"], [role="listbox"], [data-cw-portal], [data-cw-portal-card], [data-testid="assignee-picker"], #_information > div > div:nth-child(2), .tooltip, dialog[open]';
 
   function handlePointerMove(e) {
     if (!isMotionAllowed()) return;
