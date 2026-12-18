@@ -120,7 +120,6 @@ body {
   font-size: 12.5px;
   font-weight: 560;
   cursor: pointer;
-  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
 }
 
 .studio__reset:hover {
@@ -181,7 +180,6 @@ body {
   font-weight: 560;
   color: var(--p-muted);
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
 }
 
 .segmented__opt input {
@@ -211,7 +209,6 @@ body {
   border: 1px solid var(--p-border);
   border-radius: 6px;
   cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .theme-card input {
@@ -301,7 +298,6 @@ body {
   background: var(--p-surface);
   border: 1px solid var(--p-border);
   border-radius: 4px;
-  transition: border-color 140ms ease;
 }
 
 .color-field:hover .color-field__control {
@@ -359,7 +355,6 @@ body {
   font-size: 12px;
   font-weight: 560;
   cursor: pointer;
-  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
 }
 
 .custom-theme__btn:hover {
@@ -433,7 +428,6 @@ input[type="range"]:focus-visible {
   border: 1px solid var(--p-border);
   border-radius: 999px;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .studio__switch::after {
@@ -445,7 +439,7 @@ input[type="range"]:focus-visible {
   height: 14px;
   border-radius: 50%;
   background: var(--p-muted);
-  transition: translate 160ms ease, background-color 150ms ease;
+  transition: translate 160ms ease;
 }
 
 .studio__switch:checked {
