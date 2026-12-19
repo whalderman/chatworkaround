@@ -10,13 +10,13 @@
 </p>
 
 <p align="center">
-  <!-- TODO: Replace <EXTENSION_ID> with your live Chrome Web Store ID and uncomment:
-  <a href="https://chromewebstore.google.com/detail/chatworkaround/<EXTENSION_ID>">
+  <a href="https://chromewebstore.google.com/detail/chatworkaround/mgndjjfclmlfmhapbobbemghjagaagog">
     <img src="https://img.shields.io/badge/Chrome_Web_Store-Add_to_Chrome-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Chrome ウェブストアで追加" />
   </a>
-  -->
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Chrome-149%2B-34A853?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome 149+" />
-  <img src="https://img.shields.io/badge/Permissions-storage%20only-2ea88a?style=flat-square" alt="Permissions: storage only" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-555555?style=flat-square" alt="MIT License" /></a>
 </p>
 
@@ -97,7 +97,7 @@
 
 ## 使い方
 
-1. Chrome ウェブストアで「**Chatworkaround**」を追加します。
+1. [Chrome ウェブストア](https://chromewebstore.google.com/detail/chatworkaround/mgndjjfclmlfmhapbobbemghjagaagog)で「**Chatworkaround**」を追加します。
 2. [Chatwork](https://www.chatwork.com/) を開きます。
 3. ツールバー右上の Chatworkaround アイコンをクリックすると、テーマ・フォント・各種設定がその場で反映されます。
 
