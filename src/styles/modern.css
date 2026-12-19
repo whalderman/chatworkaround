@@ -6748,6 +6748,39 @@ body > .tooltip.tooltip--black {
   }
 }
 
+/* React Floating Tooltips & Task Template Preview Popovers */
+#root div[style*="z-index"]:is([style*="top:"], [style*="bottom:"]) > div > div:is(.left, .right, .top, .bottom),
+#RootModalsEntryPoint div[style*="z-index"]:is([style*="top:"], [style*="bottom:"]) > div > div:is(.left, .right, .top, .bottom),
+body > div[style*="z-index"]:is([style*="top:"], [style*="bottom:"]) > div > div:is(.left, .right, .top, .bottom) {
+  inline-size: max-content;
+  max-inline-size: min(320px, calc(100dvw - 32px));
+  max-block-size: min(320px, 60dvh);
+  padding: 8px 12px;
+  background: var(--cw-bg-surface-elevated);
+  color: var(--cw-text-primary);
+  border: 1px solid var(--cw-border-strong);
+  border-radius: var(--cw-radius-card);
+  box-shadow: var(--cw-shadow-float);
+  overflow-x: hidden;
+  overflow-y: auto;
+  font-family: var(--cw-font-sans);
+
+  & > p {
+    margin: 0;
+    padding: 0;
+    color: var(--cw-text-primary);
+    font-size: var(--cw-text-xs);
+    font-weight: var(--cw-fw-regular);
+    line-height: var(--cw-lh-normal);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  & > div:empty:last-child {
+    display: none;
+  }
+}
+
 /* Reaction User List Popover (#_reactionUserList, direct child of #root) */
 #root #_reactionUserList {
   padding: 0;
@@ -7276,6 +7309,7 @@ body [data-cw-reaction-menu="all"] {
   position: fixed;
   position-anchor: --cw-active-code;
   position-visibility: anchors-visible;
+  position-visibility: anchor-visible;
   inset-block-start: calc(anchor(top) + 8px);
   inset-inline-end: calc(anchor(right) + 8px);
   z-index: 28;
@@ -7661,6 +7695,7 @@ body [data-cw-reaction-menu="all"] {
   position: fixed;
   position-anchor: --cw-timeline;
   position-visibility: anchors-visible;
+  position-visibility: anchor-visible;
   inset-block-end: calc(anchor(bottom) + 14px);
   inset-inline-end: calc(anchor(right) + 18px);
   z-index: 28;

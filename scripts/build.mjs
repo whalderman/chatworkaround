@@ -80,7 +80,7 @@ async function transformWithEsbuild(relPath, loader) {
   const res = await esbuild.transform(raw, {
     loader,
     minify: true,
-    target: ['chrome159'],
+    target: ['chrome149'],
     legalComments: 'none',
     sourcefile: srcPath,
   });

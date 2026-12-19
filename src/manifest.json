@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Chatworkaround",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Chatworkを和モダンな配色に整える拡張機能。ダークモードやカスタムテーマ、社外チャットの誤送信防止、読みやすい日本語フォント調整に対応しています。",
-  "minimum_chrome_version": "159",
+  "minimum_chrome_version": "149",
   "permissions": ["storage"],
   "background": {
     "service_worker": "background/sw.js",
